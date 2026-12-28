@@ -1,0 +1,274 @@
+.activity-list {
+  --activity-columns: minmax(0, 1fr) repeat(3, minmax(84px, 0.22fr)) 96px;
+  container-type: inline-size;
+}
+.activity-list .studio-heading {
+  margin-bottom: clamp(24px, 4vw, 42px);
+}
+.activity-list__actions-bar {
+  margin-inline-start: auto;
+}
+.activity-list__refresh {
+  font-size: 1.4rem;
+  line-height: 1;
+}
+.activity-list__group {
+  margin-block: 0 28px;
+}
+.activity-list__group h2 {
+  margin: 0 0 12px;
+  font-size: clamp(1.2rem, 2vw, 1.55rem);
+}
+.activity-list__panel {
+  border: 1px solid var(--cg-border);
+  border-radius: 12px;
+  background: var(--cg-surface-panel);
+}
+.activity-list__panel ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.activity-list__columns,
+.activity-list__row {
+  display: grid;
+  grid-template-columns: var(--activity-columns);
+  align-items: center;
+  gap: 12px;
+  padding: 12px clamp(10px, 2vw, 20px);
+}
+.activity-list__columns {
+  padding-block: 16px;
+  border-bottom: 1px solid var(--cg-border);
+  color: var(--cg-text-secondary);
+}
+.activity-list__row + .activity-list__row {
+  border-top: 1px solid var(--cg-border);
+}
+.activity-list__identity {
+  display: flex;
+  align-items: center;
+  gap: clamp(8px, 2vw, 20px);
+  min-width: 0;
+  min-height: 48px;
+  color: var(--cg-text-primary);
+  text-decoration: none;
+}
+.activity-list__identity:hover strong {
+  text-decoration: underline;
+}
+.activity-list__thumbnail {
+  flex: 0 0 clamp(80px, 9.5vw, 134px);
+  height: clamp(46px, 4.7vw, 65px);
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  padding: 4px 8px;
+  border: 1px solid var(--cg-border);
+  border-radius: 9px;
+  color: var(--cg-text-secondary);
+}
+.activity-list__thumbnail svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.activity-list__thumbnail circle {
+  stroke: var(--cg-telemetry-power);
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+.activity-list__title {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.activity-list__title strong {
+  font-size: clamp(1rem, 1.6vw, 1.25rem);
+  line-height: 1.25;
+}
+.activity-list__title > span {
+  font-size: 0.875rem;
+}
+.activity-list__ended {
+  color: var(--cg-status-warning);
+}
+.activity-list__completed {
+  color: var(--cg-text-secondary);
+}
+/* Strava delivery state: the logo when synced, faded and pulsing while uploading, with a warning dot on problems. */
+.activity-list__strava {
+  position: relative;
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin-left: 8px;
+  vertical-align: -3px;
+}
+.activity-list__strava img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 3px;
+  object-fit: contain;
+}
+.activity-list__strava[data-tone='busy'] img {
+  animation: activity-list-strava-pulse 1.4s ease-in-out infinite;
+}
+.activity-list__strava[data-tone='problem'] img {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
+.activity-list__strava[data-tone='problem']::after {
+  content: '';
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--cg-surface-panel);
+  border-radius: 50%;
+  background: var(--cg-status-error);
+}
+@keyframes activity-list-strava-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity-list__strava[data-tone='busy'] img {
+    animation: none;
+    opacity: 0.5;
+  }
+}
+.activity-list__metrics {
+  display: contents;
+}
+.activity-list__metrics dt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.activity-list__metrics dd {
+  margin: 0;
+  font-size: clamp(0.9rem, 1.5vw, 1.15rem);
+  font-variant-numeric: tabular-nums;
+}
+.activity-list__actions {
+  display: flex;
+  justify-content: flex-end;
+}
+.activity-list__menu {
+  position: relative;
+}
+.activity-list__menu summary,
+.activity-list__open {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  color: var(--cg-text-primary);
+  border-radius: 7px;
+  text-decoration: none;
+  cursor: pointer;
+}
+.activity-list__menu summary {
+  list-style: none;
+  font-size: 1.5rem;
+}
+.activity-list__menu summary::-webkit-details-marker {
+  display: none;
+}
+.activity-list__open {
+  font-size: 1.65rem;
+}
+.activity-list__actions :is(summary, .activity-list__open):hover,
+.activity-list__menu[open] summary {
+  background: var(--cg-surface-raised);
+}
+.activity-list__menu-items {
+  display: grid;
+  position: absolute;
+  z-index: 3;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: max-content;
+  padding: 4px;
+  border: 1px solid var(--cg-border-strong);
+  border-radius: 8px;
+  background: var(--cg-surface-raised);
+}
+.activity-list__menu-items a {
+  display: grid;
+  place-items: center;
+  min-height: 48px;
+  padding-inline: 14px;
+  color: var(--cg-text-primary);
+  text-decoration: none;
+}
+.activity-list__menu-items a:hover {
+  text-decoration: underline;
+}
+.activity-list__row > .activity-list__error {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+@container (max-width: 690px) {
+  .activity-list__columns {
+    display: none;
+  }
+  .activity-list__row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .activity-list__metrics {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 2px 0 0;
+  }
+  .activity-list__metrics dt {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    color: var(--cg-text-secondary);
+    font-size: 0.8rem;
+  }
+  .activity-list__actions {
+    grid-column: 2;
+    grid-row: 1;
+  }
+}
+@container (max-width: 390px) {
+  .activity-list__thumbnail {
+    flex-basis: 56px;
+  }
+}
+
+.activity-import {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  margin-bottom: 16px;
+}
+.activity-import__icon {
+  flex: none;
+}
+.activity-import > p {
+  margin: 0;
+}
+.activity-import__overlap {
+  flex-basis: 100%;
+}
+.activity-import__overlap ul {
+  margin: 4px 0 8px;
+}

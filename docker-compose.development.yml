@@ -1,0 +1,5 @@
+# Host-run API access. Bind PostgreSQL only to this computer.
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${COREGRIND_POSTGRES_PORT:-54329}:5432"

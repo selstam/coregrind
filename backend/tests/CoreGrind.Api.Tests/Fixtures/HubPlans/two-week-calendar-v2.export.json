@@ -1,0 +1,150 @@
+{
+  "catalogSchemaVersion": 1,
+  "type": "planExport",
+  "plan": {
+    "catalogSchemaVersion": 1,
+    "type": "plan",
+    "id": "10000000-0000-4000-8000-000000000001",
+    "version": 2,
+    "status": "current",
+    "attribution": {
+      "author": "CoreGrind synthetic fixtures",
+      "license": "CC-BY-SA-4.0"
+    },
+    "contentHash": "sha256:58ecadc4b4a545996a90808afd2e15167175f79107524ed8f376f712d117bd01",
+    "plan": {
+      "schemaVersion": 1,
+      "name": "Two-week calendar fixture",
+      "blocks": [
+        {
+          "phase": "base",
+          "weeks": [
+            {
+              "focus": "endurance",
+              "sessions": [
+                {
+                  "sessionId": "40000000-0000-4000-8000-000000000001",
+                  "dayOfWeek": 2,
+                  "workout": {
+                    "id": "20000000-0000-4000-8000-000000000001",
+                    "version": 2
+                  }
+                },
+                {
+                  "sessionId": "40000000-0000-4000-8000-000000000002",
+                  "dayOfWeek": 2,
+                  "workout": {
+                    "id": "20000000-0000-4000-8000-000000000002",
+                    "version": 1
+                  }
+                },
+                {
+                  "sessionId": "40000000-0000-4000-8000-000000000003",
+                  "dayOfWeek": 7,
+                  "workout": {
+                    "id": "20000000-0000-4000-8000-000000000001",
+                    "version": 2
+                  }
+                }
+              ]
+            },
+            {
+              "sessions": [
+                {
+                  "sessionId": "40000000-0000-4000-8000-000000000004",
+                  "dayOfWeek": 3,
+                  "workout": {
+                    "id": "20000000-0000-4000-8000-000000000002",
+                    "version": 1
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "workouts": [
+    {
+      "catalogSchemaVersion": 1,
+      "type": "workout",
+      "id": "20000000-0000-4000-8000-000000000001",
+      "version": 2,
+      "status": "current",
+      "classification": {
+        "trainingFocus": "endurance",
+        "difficulty": "easy"
+      },
+      "metrics": {
+        "durationSeconds": 2100,
+        "intensityFactor": 0.6,
+        "estimatedTss": 21
+      },
+      "attribution": {
+        "author": "CoreGrind synthetic fixtures",
+        "license": "CC-BY-SA-4.0"
+      },
+      "contentHash": "sha256:381187e8689537068e92763170e969e31e1095db07602aaeb767e1f637365324",
+      "definition": {
+        "schemaVersion": 2,
+        "documentType": "workout",
+        "name": "Fixture Endurance 35",
+        "sport": "cycling",
+        "blockDefinitions": [],
+        "sequence": [
+          {
+            "id": "30000000-0000-4000-8000-000000000001",
+            "type": "steady",
+            "name": "Endurance",
+            "durationSeconds": 2100,
+            "power": {
+              "unit": "ftp",
+              "target": 0.6
+            }
+          }
+        ]
+      }
+    },
+    {
+      "catalogSchemaVersion": 1,
+      "type": "workout",
+      "id": "20000000-0000-4000-8000-000000000002",
+      "version": 1,
+      "status": "current",
+      "classification": {
+        "trainingFocus": "recovery",
+        "difficulty": "easy"
+      },
+      "metrics": {
+        "durationSeconds": 1200,
+        "intensityFactor": null,
+        "estimatedTss": null
+      },
+      "attribution": {
+        "author": "CoreGrind synthetic fixtures",
+        "license": "CC-BY-SA-4.0"
+      },
+      "contentHash": "sha256:2d0e7acef0da70991395ce0c5b06ae3c47ebab01778c1e9ac23388db6417911d",
+      "definition": {
+        "schemaVersion": 2,
+        "documentType": "workout",
+        "name": "Fixture Recovery 20",
+        "sport": "cycling",
+        "blockDefinitions": [],
+        "sequence": [
+          {
+            "id": "30000000-0000-4000-8000-000000000002",
+            "type": "steady",
+            "name": "Recovery",
+            "durationSeconds": 1200,
+            "power": {
+              "unit": "watts",
+              "target": 125
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

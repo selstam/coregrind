@@ -1,0 +1,17 @@
+# Native schema version 2
+
+The workout v2 schema mirrors the current draft owned by CoreGrind Hub. Hub is the schema source while it remains in draft; keep its shared fixtures and CoreGrind's C#/TypeScript validators aligned. CoreGrind v2 additionally accepts namespaced requires and extensions, workout-level simulationMode, and interval gradeProfile. Unknown optional extensions are preserved as JSON objects. Required capabilities are rejected unless CoreGrind explicitly supports them; none are currently declared.
+
+Grade profiles contain step or linear interpolation and one to 3,600 points. The first point starts at offset zero, offsets increase strictly and stay before the interval end, and grades range from −25% to 25%. A profile cannot be attached to free ride. CoreGrind preserves and displays grade as information; it does not send grade commands to trainers. Grade does not change power-target resolution or ERG behavior. The current Hub draft has conflicting simulation/ERG semantics.
+
+The [JSON Schema](workout-v2.schema.json) describes normalized portable documents. It is supplemented by C# `WorkoutRules` and TypeScript `validateDocument`: ordered ranges, UUID uniqueness/references, absence of unused definitions, whitespace/Unicode checks, prompt timing, resource expansion and total-duration constraints require semantic validation. Server validation is authoritative; no browser-supplied owner or summary is trusted.
+
+Explicit optional JSON nulls normalize to absence. Duplicate property names, unknown fields, unsupported versions and excessive JSON depth are rejected. String limits are enforced in UTF-16 code units by both implementations; JSON Schema's code-point lengths are an additional structural guide. The same envelope represents a saved block using `documentType: block`, one definition and one instance carrying its default repeat/recovery configuration. No live library reference is serialized.
+
+The [three-sets example](examples/three-sets.cgw) specifies 1380 seconds: warm-up 600 + three sets of 120 + two recoveries of 60 + cool-down 300. There are ten compiled occurrences, two recoveries and three distinct deliveries of the same authored message. Without FTP, percentage targets remain relative; absolute cooldown targets remain watts. This is a semantic contract example, not an automated test or a recorded activity.
+
+Native export omits owner IDs, library IDs, revisions and server timestamps. Local UUIDs remain, or are remapped together when cloning/importing. Native imports always create independent local identities; batch imports also receive new server UUIDv7 identities and collision-safe names.
+
+Messages share a 4,096-authored-message budget across the document; there is no smaller per-interval budget. JSON Schema's per-array maximum is the same document budget, while semantic validators enforce the aggregate. Genuine message overlaps produce one warning per affected interval, retaining latest-due/saved-order behavior. ZWO messages with no explicit display duration receive up to ten seconds, ending at the next message start or interval boundary (minimum one second); an omitted duration is not treated as an authored ten-second window.
+
+There was no previously stored workout format to migrate. Earlier hierarchical proposed v1 files are explicitly unsupported by this first importer; their semantics are never silently flattened or discarded.

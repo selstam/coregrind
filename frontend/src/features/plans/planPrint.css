@@ -1,0 +1,318 @@
+.plan-print {
+  color-scheme: light;
+  min-width: 0;
+  min-height: 100vh;
+  padding: 1.25rem;
+  color: var(--cg-text-primary);
+  background: var(--cg-surface-background);
+  font-size: 0.95rem;
+  line-height: 1.45;
+}
+
+.plan-print :is(h1, h2, h3, p, dl) {
+  margin: 0;
+}
+.plan-print dd { margin-inline-start: 0; }
+.plan-print__toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  max-width: 1100px;
+  margin: 0 auto 1rem;
+  padding: 0.8rem;
+  border: 1px solid var(--cg-border);
+  border-radius: 0.7rem;
+  background: var(--cg-surface-panel);
+}
+.plan-print__toolbar label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 44px;
+}
+.plan-print__toolbar input[type='checkbox'] {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: var(--cg-color-primary);
+}
+.plan-print__toolbar input[type='date'] {
+  min-height: 42px;
+  padding: 0.35rem;
+  border: 1px solid var(--cg-border-strong);
+  border-radius: 0.3rem;
+  color: var(--cg-text-primary);
+  background: var(--cg-surface-raised);
+}
+.plan-print__invalid {
+  color: var(--cg-status-error);
+}
+.plan-print__document {
+  max-width: 1100px;
+  margin: auto;
+  padding: 1.5rem;
+  border: 1px solid var(--cg-border);
+  border-radius: 0.7rem;
+  background: var(--cg-surface-panel);
+}
+.plan-print__heading {
+  display: grid;
+  gap: 0.65rem;
+}
+.plan-print__heading h1 {
+  font-size: 2rem;
+  line-height: 1.15;
+}
+.plan-print__stats,
+.plan-print__workout-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.4rem;
+}
+.plan-print__stats div,
+.plan-print__workout-stats div {
+  display: flex;
+  gap: 0.35rem;
+}
+.plan-print__stats dt,
+.plan-print__workout-stats dt {
+  font-weight: 700;
+}
+.plan-print__description {
+  white-space: pre-line;
+}
+.plan-print__notice {
+  padding: 0.6rem;
+  border-inline-start: 3px solid var(--cg-status-information);
+  background: var(--cg-surface-raised);
+}
+.plan-print__schedule {
+  margin-top: 1.7rem;
+}
+.plan-print__schedule h2,
+.plan-print__workouts > h2 {
+  margin-bottom: 0.65rem;
+  font-size: 1.35rem;
+}
+.plan-print__table,
+.plan-print__intervals {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+.plan-print__table {
+  margin-bottom: 1.2rem;
+}
+.plan-print__table th,
+.plan-print__table td,
+.plan-print__intervals th,
+.plan-print__intervals td {
+  padding: 0.35rem;
+  border: 1px solid var(--cg-border);
+  text-align: start;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.plan-print__table thead th {
+  background: var(--cg-surface-raised);
+}
+.plan-print__table thead tr:first-child th {
+  font-size: 1.05rem;
+}
+.plan-print__table thead tr:nth-child(2) th:first-child {
+  width: 12%;
+}
+.plan-print__table thead tr:nth-child(2) th:last-child {
+  width: 14%;
+}
+.plan-print__week th small {
+  display: block;
+  font-weight: 400;
+}
+.plan-print__session {
+  display: grid;
+  gap: 0.1rem;
+  margin-bottom: 0.35rem;
+}
+.plan-print__session:last-child {
+  margin-bottom: 0;
+}
+.plan-print__notes td {
+  color: var(--cg-text-secondary);
+  font-style: italic;
+}
+.plan-print__workouts {
+  margin-top: 2rem;
+}
+.plan-print__workout {
+  margin: 1rem 0 1.5rem;
+  padding-top: 0.8rem;
+  border-top: 1px solid var(--cg-border);
+}
+.plan-print__workout-summary {
+  display: block;
+}
+.plan-print__workout h3 {
+  margin-bottom: 0.25rem;
+  font-size: 1.15rem;
+}
+.plan-print__workout > p {
+  margin-bottom: 0.5rem;
+}
+.plan-print__profile {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 0.8rem 0;
+}
+.plan-print__intervals {
+  margin-top: 0.5rem;
+}
+.plan-print__intervals th:nth-child(1) {
+  width: 28%;
+}
+.plan-print__intervals th:nth-child(2) {
+  width: 15%;
+}
+.plan-print__intervals th:nth-child(3) {
+  width: 25%;
+}
+.plan-print__intervals th:nth-child(4) {
+  width: 17%;
+}
+.plan-print__intervals th:nth-child(5) {
+  width: 15%;
+}
+.plan-print__intervals thead th,
+.plan-print__block th {
+  background: var(--cg-surface-raised);
+}
+.plan-print__footer {
+  margin-top: 2rem;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--cg-border);
+  font-size: 0.85rem;
+}
+.plan-print__message {
+  max-width: 1100px;
+  margin: auto;
+}
+
+@media (max-width: 700px) {
+  .plan-print {
+    padding: 0.5rem;
+  }
+  .plan-print__document {
+    padding: 0.75rem;
+    overflow-x: auto;
+  }
+  .plan-print__table {
+    min-width: 620px;
+  }
+}
+
+@media print {
+  html:has(.plan-print),
+  body:has(.plan-print) {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    background: #fff !important;
+    color: #111 !important;
+    color-scheme: light !important;
+  }
+  body:has(.plan-print)::before {
+    display: none !important;
+  }
+  body:has(.plan-print) .training-return {
+    display: none !important;
+  }
+  .plan-print {
+    min-width: 0;
+    min-height: 0;
+    padding: 0;
+    color: #111;
+    background: #fff;
+    font-size: 9pt;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .plan-print__toolbar {
+    display: none !important;
+  }
+  .plan-print__document {
+    max-width: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    overflow: visible;
+    background: #fff;
+  }
+  .plan-print__table {
+    min-width: 0;
+    font-size: 9pt;
+  }
+  .plan-print__table thead {
+    display: table-header-group;
+  }
+  .plan-print__table tbody {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .plan-print__workouts {
+    break-before: page;
+    page-break-before: always;
+  }
+  .plan-print__schedule h2,
+  .plan-print__workouts > h2 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+  .plan-print__workout-summary {
+    break-inside: avoid-page;
+    page-break-inside: avoid;
+  }
+  .plan-print__workout {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .plan-print__week th small {
+    font-size: 9pt;
+  }
+  .plan-print__session {
+    display: block;
+  }
+  .plan-print__session span {
+    display: block;
+  }
+  .plan-print__heading {
+    display: block;
+  }
+  .plan-print__stats,
+  .plan-print__workout-stats {
+    display: block;
+  }
+  .plan-print__stats div,
+  .plan-print__workout-stats div {
+    display: inline-block;
+    margin: 0 1rem 0.3rem 0;
+  }
+  .plan-print__intervals {
+    overflow: visible;
+  }
+  .plan-print__intervals thead {
+    display: table-header-group;
+  }
+  .plan-print__intervals tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+  .plan-print__profile {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .plan-print__heading,
+  .plan-print__footer {
+    break-inside: avoid;
+  }
+}

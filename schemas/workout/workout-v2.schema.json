@@ -1,0 +1,820 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:coregrind:workout:2",
+  "title": "CoreGrind workout or saved block, version 2 (hub draft)",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "documentType",
+    "name",
+    "sport",
+    "blockDefinitions",
+    "sequence"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "const": 2
+    },
+    "documentType": {
+      "enum": [
+        "workout",
+        "block"
+      ]
+    },
+    "name": {
+      "$ref": "#/$defs/name"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 8000
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 64,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 160
+      }
+    },
+    "sport": {
+      "const": "cycling"
+    },
+    "requires": {
+      "type": "array",
+      "maxItems": 32,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "#/$defs/namespacedName"
+      },
+      "$comment": "Extensions or features a reader must understand to run this document as intended. A reader that lacks one rejects the document."
+    },
+    "disableIntensityChange": {
+      "type": "boolean"
+    },
+    "simulationMode": {
+      "enum": [
+        "on",
+        "off"
+      ],
+      "$comment": "Portable declaration for trainer grade simulation. CoreGrind preserves this value but does not send grade commands; it continues normal power and ERG behavior independently. The Hub draft currently defines conflicting simulation/ERG precedence; see CoreGrind ADR 0036."
+    },
+    "coreGrindFtpTest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "protocolId",
+        "protocolVersion",
+        "scoredIntervalIds"
+      ],
+      "properties": {
+        "protocolId": {
+          "enum": [
+            "ftp-20-minute",
+            "ftp-ramp",
+            "baseline",
+            "power-profile"
+          ]
+        },
+        "protocolVersion": {
+          "const": 1
+        },
+        "scoredIntervalIds": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 28,
+          "uniqueItems": true,
+          "items": {
+            "$ref": "#/$defs/id"
+          }
+        },
+        "endRampOnPedalStop": {
+          "const": true
+        },
+        "heartRateIntervalId": {
+          "$ref": "#/$defs/id"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "protocolId": {
+                "const": "baseline"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "heartRateIntervalId"
+            ]
+          },
+          "else": {
+            "not": {
+              "required": [
+                "heartRateIntervalId"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "tolerance": {
+      "$ref": "#/$defs/tolerance"
+    },
+    "blockDefinitions": {
+      "type": "array",
+      "maxItems": 128,
+      "items": {
+        "$ref": "#/$defs/definition"
+      }
+    },
+    "sequence": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 2048,
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/$defs/interval"
+          },
+          {
+            "$ref": "#/$defs/instance"
+          }
+        ]
+      }
+    },
+    "extensions": {
+      "$ref": "#/$defs/extensions"
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "documentType": {
+            "const": "block"
+          }
+        }
+      },
+      "then": {
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "disableIntensityChange"
+              ]
+            },
+            {
+              "required": [
+                "simulationMode"
+              ]
+            }
+          ]
+        },
+        "properties": {
+          "blockDefinitions": {
+            "minItems": 1,
+            "maxItems": 1
+          },
+          "sequence": {
+            "minItems": 1,
+            "maxItems": 1,
+            "items": {
+              "$ref": "#/$defs/instance"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160
+    },
+    "number": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1000000
+    },
+    "target": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "unit": {
+          "enum": [
+            "ftp",
+            "watts"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/number"
+        },
+        "minimum": {
+          "$ref": "#/$defs/number"
+        },
+        "maximum": {
+          "$ref": "#/$defs/number"
+        },
+        "start": {
+          "$ref": "#/$defs/number"
+        },
+        "end": {
+          "$ref": "#/$defs/number"
+        }
+      },
+      "oneOf": [
+        {
+          "required": [
+            "target"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "minimum"
+                ]
+              },
+              {
+                "required": [
+                  "maximum"
+                ]
+              },
+              {
+                "required": [
+                  "start"
+                ]
+              },
+              {
+                "required": [
+                  "end"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "minimum",
+            "maximum"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "target"
+                ]
+              },
+              {
+                "required": [
+                  "start"
+                ]
+              },
+              {
+                "required": [
+                  "end"
+                ]
+              }
+            ]
+          }
+        },
+        {
+          "required": [
+            "start",
+            "end"
+          ],
+          "not": {
+            "anyOf": [
+              {
+                "required": [
+                  "target"
+                ]
+              },
+              {
+                "required": [
+                  "minimum"
+                ]
+              },
+              {
+                "required": [
+                  "maximum"
+                ]
+              }
+            ]
+          }
+        }
+      ],
+      "allOf": [
+        {
+          "if": {
+            "required": [
+              "unit"
+            ],
+            "properties": {
+              "unit": {
+                "const": "ftp"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "target": {
+                "maximum": 10000
+              },
+              "minimum": {
+                "maximum": 10000
+              },
+              "maximum": {
+                "maximum": 10000
+              },
+              "start": {
+                "maximum": 10000
+              },
+              "end": {
+                "maximum": 10000
+              }
+            }
+          }
+        }
+      ]
+    },
+    "power": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/target"
+        },
+        {
+          "required": [
+            "unit"
+          ]
+        }
+      ]
+    },
+    "cadence": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/target"
+        },
+        {
+          "not": {
+            "required": [
+              "unit"
+            ]
+          }
+        }
+      ]
+    },
+    "tolerance": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "powerWatts": {
+          "$ref": "#/$defs/number"
+        },
+        "powerRatio": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 10000
+        },
+        "cadenceRpm": {
+          "$ref": "#/$defs/number"
+        }
+      }
+    },
+    "prompt": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "anchor",
+        "offsetSeconds",
+        "text"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "anchor": {
+          "enum": [
+            "start",
+            "end"
+          ]
+        },
+        "offsetSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 604800
+        },
+        "text": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2000
+        },
+        "displayDurationSeconds": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 604800,
+          "default": 10
+        },
+        "countdownDurationSeconds": {
+          "type": "number",
+          "minimum": 1,
+          "maximum": 604800
+        },
+        "speak": {
+          "type": "boolean"
+        }
+      }
+    },
+    "interval": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "name",
+        "durationSeconds"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "enum": [
+            "steady",
+            "ramp",
+            "freeRide"
+          ]
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "nameMode": {
+          "enum": [
+            "auto",
+            "manual"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "durationSeconds": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 604800
+        },
+        "power": {
+          "$ref": "#/$defs/power"
+        },
+        "ergMode": {
+          "enum": [
+            "on",
+            "off"
+          ]
+        },
+        "heartRateLimit": {
+          "$ref": "#/$defs/heartRateLimit"
+        },
+        "gradeProfile": {
+          "$ref": "#/$defs/gradeProfile"
+        },
+        "cadenceRpm": {
+          "$ref": "#/$defs/cadence"
+        },
+        "prompts": {
+          "type": "array",
+          "maxItems": 4096,
+          "items": {
+            "$ref": "#/$defs/prompt"
+          }
+        },
+        "tolerance": {
+          "$ref": "#/$defs/tolerance"
+        },
+        "extensions": {
+          "$ref": "#/$defs/extensions"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "freeRide"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "power"
+                  ]
+                },
+                {
+                  "required": [
+                    "cadenceRpm"
+                  ]
+                },
+                {
+                  "required": [
+                    "tolerance"
+                  ]
+                },
+                {
+                  "required": [
+                    "gradeProfile"
+                  ]
+                }
+              ]
+            },
+            "properties": {
+              "prompts": {
+                "maxItems": 0
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "steady"
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "power"
+                ]
+              },
+              {
+                "required": [
+                  "cadenceRpm"
+                ]
+              },
+              {
+                "required": [
+                  "gradeProfile"
+                ]
+              }
+            ],
+            "properties": {
+              "power": {
+                "not": {
+                  "required": [
+                    "start",
+                    "end"
+                  ]
+                }
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "ramp"
+              }
+            }
+          },
+          "then": {
+            "anyOf": [
+              {
+                "required": [
+                  "power"
+                ],
+                "properties": {
+                  "power": {
+                    "required": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                }
+              },
+              {
+                "required": [
+                  "cadenceRpm"
+                ],
+                "properties": {
+                  "cadenceRpm": {
+                    "required": [
+                      "start",
+                      "end"
+                    ]
+                  }
+                }
+              }
+            ]
+          }
+        },
+        {
+          "if": {
+            "required": [
+              "heartRateLimit"
+            ]
+          },
+          "then": {
+            "required": [
+              "power",
+              "ergMode"
+            ],
+            "properties": {
+              "type": {
+                "const": "steady"
+              },
+              "ergMode": {
+                "const": "on"
+              }
+            }
+          }
+        }
+      ]
+    },
+    "definition": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "intervals"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "name": {
+          "$ref": "#/$defs/name"
+        },
+        "intervals": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 2048,
+          "items": {
+            "$ref": "#/$defs/interval"
+          }
+        }
+      }
+    },
+    "instance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "type",
+        "blockRef",
+        "repeatCount"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/id"
+        },
+        "type": {
+          "const": "block"
+        },
+        "blockRef": {
+          "$ref": "#/$defs/id"
+        },
+        "repeatCount": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 1000
+        },
+        "recoveryBetweenRepetitions": {
+          "$ref": "#/$defs/interval"
+        }
+      }
+    },
+    "namespacedName": {
+      "type": "string",
+      "maxLength": 120,
+      "pattern": "^[a-z0-9]+(\\.[a-z0-9-]+)+$"
+    },
+    "extensions": {
+      "type": "object",
+      "maxProperties": 64,
+      "propertyNames": {
+        "$ref": "#/$defs/namespacedName"
+      },
+      "additionalProperties": {
+        "type": "object"
+      },
+      "$comment": "Namespaced additions. Readers ignore extensions they do not know unless the name is listed in requires."
+    },
+    "gradePoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "offsetSeconds",
+        "percent"
+      ],
+      "properties": {
+        "offsetSeconds": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 604800
+        },
+        "percent": {
+          "type": "number",
+          "minimum": -25,
+          "maximum": 25
+        }
+      }
+    },
+    "gradeProfile": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "interpolation",
+        "points"
+      ],
+      "properties": {
+        "interpolation": {
+          "enum": [
+            "step",
+            "linear"
+          ]
+        },
+        "points": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 3600,
+          "items": {
+            "$ref": "#/$defs/gradePoint"
+          }
+        }
+      },
+      "$comment": "Time-indexed grade from the interval start. Semantic rules: first point at offset 0, offsets strictly increasing and below the interval duration."
+    },
+    "heartRateLimit": {
+      "$comment": "Keeps heart rate at or below a limit by adjusting the ERG target of a steady interval; the power target is the starting point. sessionMaximum is a ratio of the highest heart rate recorded earlier in the same session. A reader without heart rate or ERG uses the power target as guidance.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "unit",
+        "maximum"
+      ],
+      "properties": {
+        "unit": {
+          "enum": [
+            "sessionMaximum",
+            "bpm"
+          ]
+        },
+        "maximum": {
+          "type": "number"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "const": "sessionMaximum"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "maximum": {
+                "minimum": 0.5,
+                "maximum": 1
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "unit": {
+                "const": "bpm"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "maximum": {
+                "minimum": 40,
+                "maximum": 240
+              }
+            }
+          }
+        }
+      ]
+    }
+  },
+  "$comment": "Draft owned by CoreGrind Hub. Derived from coregrind schemas/workout/workout-v2.schema.json at commit 5b3335872566b5df42f0b93d91b26c730a3e2eda. Additions: requires, extensions, simulationMode, gradeProfile."
+}

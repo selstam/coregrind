@@ -1,0 +1,89 @@
+services:
+  frontend:
+    image: ${COREGRIND_REGISTRY_PATH:-ghcr.io/selstam/coregrind}/frontend:${COREGRIND_IMAGE_TAG:?Set the published build tag}
+    environment:
+      COREGRIND_TRUSTED_EDGE_PROXY: ${COREGRIND_TRUSTED_EDGE_PROXY:?Set the Traefik source IP}
+    ports:
+      - "${COREGRIND_HTTP_BIND_ADDRESS:?Set the Docker host IP reached by Traefik}:${COREGRIND_HTTP_PORT:-8080}:8080"
+    networks:
+      coregrind_app:
+        ipv4_address: ${COREGRIND_FRONTEND_IP:-10.237.40.10}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend:
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    image: ${COREGRIND_REGISTRY_PATH:-ghcr.io/selstam/coregrind}/backend:${COREGRIND_IMAGE_TAG:?Set the published build tag}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Postgres: ${ConnectionStrings__Postgres:-Host=postgres;Port=5432;Database=${POSTGRES_DB:-coregrind};Username=${POSTGRES_USER:-coregrind};Password=${POSTGRES_PASSWORD:?Set the PostgreSQL password}}
+      DataProtection__KeysPath: /var/coregrind/keys
+      DataProtection__AllowUnencryptedKeys: ${COREGRIND_ALLOW_UNENCRYPTED_KEYS:-false}
+      ReverseProxy__TrustedFrontend: ${COREGRIND_FRONTEND_IP:-10.237.40.10}
+      Accounts__RegistrationEnabled: ${COREGRIND_REGISTRATION_ENABLED:-false}
+      Accounts__ActivityRetention__IpDays: ${COREGRIND_SIGN_IN_IP_RETENTION_DAYS:-30}
+      Accounts__ActivityRetention__HistoryDays: ${COREGRIND_ACCOUNT_HISTORY_RETENTION_DAYS:-90}
+      COREGRIND_SMTP_HOST: ${COREGRIND_SMTP_HOST:-}
+      COREGRIND_SETUP_TOKEN: ${COREGRIND_SETUP_TOKEN:-}
+      COREGRIND_ENCRYPTION_KEY: ${COREGRIND_ENCRYPTION_KEY:-}
+      COREGRIND_PUBLIC_URL: ${COREGRIND_PUBLIC_URL:-}
+      COREGRIND_HUB_BASEURL: ${COREGRIND_HUB_BASEURL:-}
+      COREGRIND_SMTP_PORT: ${COREGRIND_SMTP_PORT:-}
+      COREGRIND_SMTP_SECURESOCKETOPTIONS: ${COREGRIND_SMTP_SECURESOCKETOPTIONS:-}
+      COREGRIND_SMTP_AUTHENTICATE: ${COREGRIND_SMTP_AUTHENTICATE:-}
+      COREGRIND_SMTP_USERNAME: ${COREGRIND_SMTP_USERNAME:-}
+      COREGRIND_SMTP_PASSWORD: ${COREGRIND_SMTP_PASSWORD:-}
+      COREGRIND_SMTP_MAILFROM: ${COREGRIND_SMTP_MAILFROM:-}
+      COREGRIND_SMTP_TIMEOUTMILLISECONDS: ${COREGRIND_SMTP_TIMEOUTMILLISECONDS:-}
+      Integrations__Strava__ClientId: ${COREGRIND_STRAVA_CLIENT_ID:-}
+      Integrations__Strava__ClientSecret: ${COREGRIND_STRAVA_CLIENT_SECRET:-}
+      Integrations__Strava__CallbackUrl: ${COREGRIND_STRAVA_CALLBACK_URL:-}
+      Integrations__Strava__WebhookSecret: ${COREGRIND_STRAVA_WEBHOOK_SECRET:-}
+    volumes:
+      - account-keys:/var/coregrind/keys
+    networks:
+      default: {}
+      coregrind_app:
+        ipv4_address: ${COREGRIND_BACKEND_IP:-10.237.40.11}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-coregrind}
+      POSTGRES_USER: ${POSTGRES_USER:-coregrind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set the PostgreSQL password}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  coregrind_app:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: ${COREGRIND_APP_SUBNET:-10.237.40.0/24}
+
+volumes:
+  postgres-data:
+  account-keys:

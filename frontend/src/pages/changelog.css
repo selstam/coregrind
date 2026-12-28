@@ -1,0 +1,67 @@
+.changelog-page__releases {
+  display: grid;
+  gap: 16px;
+  max-inline-size: 52rem;
+}
+
+.changelog-release {
+  padding: clamp(16px, 3vw, 28px);
+  border: 1px solid var(--cg-border);
+  border-radius: 12px;
+  background: var(--cg-surface-panel);
+  overflow-wrap: anywhere;
+}
+
+.changelog-release h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+.changelog-release__date {
+  margin: 6px 0 0;
+  color: var(--cg-text-muted);
+  font-size: 0.875rem;
+}
+
+.changelog-release h3 {
+  margin: 20px 0 8px;
+  font-size: 1rem;
+}
+
+.changelog-release__entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--cg-text-secondary);
+  line-height: 1.6;
+}
+
+.changelog-release__entries > li {
+  display: grid;
+  gap: 4px 16px;
+  padding-block: 8px;
+}
+
+.changelog-release__entries > li + li {
+  border-block-start: 1px solid var(--cg-border);
+}
+
+.changelog-release__commits {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 4px;
+}
+
+.changelog-release__commits code {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--cg-surface-raised);
+  color: var(--cg-text-primary);
+}
+
+@media (min-width: 641px) {
+  .changelog-release__entries > li:has(.changelog-release__commits) {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+}

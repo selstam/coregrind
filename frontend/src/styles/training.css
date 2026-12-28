@@ -1,0 +1,827 @@
+.activity-sync-status {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-block: 12px;
+}
+.activity-sync-status > .studio-error {
+  flex-basis: 100%;
+}
+
+.training-session-page,
+.training-summary-page {
+  min-height: 100dvh;
+  padding: clamp(12px, 2vw, 28px);
+  color: var(--cg-text-primary);
+}
+.activity-analysis {
+  margin: 20px 0;
+}
+.activity-analysis details {
+  margin: 16px 0;
+}
+.activity-analysis summary {
+  cursor: pointer;
+  padding: 12px 0;
+}
+.training-session-page {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+body:has(.training-session-page) {
+  min-height: 100dvh;
+}
+.training-session-page :is(button, .primary-button, .secondary-button),
+.training-return :is(button, .primary-button) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  min-width: 48px;
+  padding: 10px 16px;
+  border-radius: 7px;
+  border: 1px solid var(--cg-border-strong);
+  background: var(--cg-surface-raised);
+  color: var(--cg-text-primary);
+  font-size: 0.9rem;
+  font-weight: 650;
+  cursor: pointer;
+}
+.training-session-page .primary-button,
+.training-return .primary-button {
+  background: var(--cg-color-primary);
+  color: var(--cg-color-on-primary);
+}
+.training-session-page button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.training-session-page :focus-visible,
+.training-return :focus-visible {
+  outline: 3px solid var(--cg-focus-ring);
+  outline-offset: 3px;
+}
+.training-summary-page {
+  max-width: 1200px;
+  margin: auto;
+}
+.training-dock__header,
+.training-progress {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.training-dock-space {
+  flex: 1;
+  min-height: 16px;
+}
+.training-position-top .training-dock-space {
+  display: none;
+}
+.training-dock {
+  position: relative;
+  padding: clamp(12px, 1.5vw, 22px);
+  border: 1px solid var(--cg-border-strong);
+  border-radius: 16px;
+  background: var(--cg-surface-panel);
+  box-shadow: 0 12px 32px var(--cg-shadow);
+  padding-bottom: max(16px, env(safe-area-inset-bottom));
+}
+.training-dock__header {
+  padding-bottom: 12px;
+  font-size: 0.9rem;
+  flex-wrap: wrap;
+}
+.training-dock__title {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+}
+.training-dock__title img {
+  width: 110px;
+  height: auto;
+  flex-shrink: 0;
+}
+.training-dock__title h1 {
+  margin: 0;
+  font-size: 1.1rem;
+  overflow-wrap: anywhere;
+}
+.training-dock__sources {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  color: var(--cg-text-muted);
+  font-size: 0.8rem;
+}
+.training-device-indicators,
+.training-device-indicators__group {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.training-device-indicators {
+  flex: 0 0 auto;
+  column-gap: 10px;
+}
+.training-device-indicator,
+.training-dock__watchers {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 6px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  min-height: 23px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.training-dock__watchers {
+  color: var(--cg-text-primary);
+  font-variant-numeric: tabular-nums;
+}
+.training-dock__cheers {
+  border-color: var(--cg-border-strong);
+}
+.training-cheer-swarm {
+  --launch-y: 100dvh;
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  overflow: clip;
+  pointer-events: none;
+}
+.training-cheer-swarm__hand {
+  position: absolute;
+  top: var(--launch-y);
+  left: var(--start-x);
+  font-size: clamp(2.4rem, var(--hand-size), 6.5rem);
+  line-height: 1;
+  animation: training-cheer-flight ease-out both;
+  animation-delay: var(--launch-delay);
+  /* The cheer swarm plays at full duration even with reduced motion. */
+  animation-duration: calc(2s - var(--launch-delay)) !important;
+}
+.training-cheer-swarm__count {
+  position: absolute;
+  top: clamp(24%, calc(var(--launch-y) - 6rem), 75%);
+  left: 50%;
+  translate: -50% -50%;
+  padding: 0.2em 0.6em;
+  border: 1px solid var(--cg-border-strong);
+  border-radius: 999px;
+  background: var(--cg-surface-raised);
+  color: var(--cg-text-primary);
+  font-size: clamp(1.25rem, 3vmin, 2rem);
+  font-weight: 700;
+  animation: training-cheer-count both;
+  animation-duration: 2s !important;
+}
+@keyframes training-cheer-flight {
+  from {
+    transform: translate(-50%, -40%) scale(0.65);
+    opacity: 0;
+  }
+  14% {
+    opacity: 1;
+  }
+  63% {
+    opacity: 0.9;
+  }
+  to {
+    transform: translate(
+        calc(-50% + var(--drift-x)),
+        calc(-50% + var(--end-y) - var(--launch-y))
+      )
+      rotate(var(--tilt));
+    opacity: 0;
+  }
+}
+@keyframes training-cheer-count {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  15%,
+  72% {
+    opacity: 1;
+  }
+}
+.training-device-indicator {
+  color: var(--cg-status-idle);
+}
+.training-device-indicator::after {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+}
+.training-device-indicator[data-state='active'] {
+  color: var(--cg-status-success);
+}
+.training-device-indicator[data-state='simulated'] {
+  color: var(--cg-status-information);
+}
+.training-device-indicator[data-state='pending'] {
+  color: var(--cg-status-warning);
+}
+.training-session-page .training-erg-button {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.training-device-indicator--erg {
+  justify-content: center;
+  min-width: 44px;
+  padding-inline: 3px;
+}
+.training-device-indicator--erg[data-state='active'] {
+  color: var(--cg-status-erg-active);
+}
+.training-device-indicator--erg:is([data-state='starting'], [data-state='stopping']) {
+  color: var(--cg-status-warning);
+}
+.training-device-indicator:is(
+    [data-state='active'],
+    [data-state='simulated']
+  )::after {
+  background-color: currentColor;
+}
+.training-sensor-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  cursor: pointer;
+}
+.training-sensor-toggle input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--cg-color-primary);
+}
+.training-primary {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 12px;
+  padding: 10px 0 15px;
+  border-bottom: 1px solid var(--cg-border);
+}
+.training-primary.training-primary--free-ride,
+.training-secondary.training-secondary--free-ride {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+@media (max-width: 480px) {
+  .training-primary.training-primary--free-ride {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.training-dock {
+  --cg-metric-scale: 1;
+}
+.training-dock[data-metric-size='medium'] {
+  --cg-metric-scale: 1.5;
+}
+.training-dock[data-metric-size='large'] {
+  --cg-metric-scale: 2;
+}
+/* Larger numbers need fewer metrics per row to stay on one line. */
+@media (max-width: 1600px) {
+  .training-dock[data-metric-size='large'] .training-primary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .training-dock[data-metric-size='large'] .training-primary.training-primary--free-ride,
+  .training-dock[data-metric-size='large'] .training-secondary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 1200px) {
+  .training-dock[data-metric-size='medium'] .training-primary,
+  .training-dock[data-metric-size='medium'] .training-secondary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .training-dock[data-metric-size='large'] .training-primary,
+  .training-dock[data-metric-size='large'] .training-primary.training-primary--free-ride,
+  .training-dock[data-metric-size='large'] .training-secondary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.training-metric {
+  min-width: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.training-metric__label {
+  display: block;
+  font-size: calc(0.68rem * (1 + (var(--cg-metric-scale, 1) - 1) / 2));
+  font-weight: 700;
+  color: var(--cg-text-muted);
+  letter-spacing: 0.07em;
+  margin-bottom: 6px;
+}
+.training-metric > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 4px;
+}
+.training-metric__value {
+  white-space: nowrap;
+}
+.training-metric strong {
+  font-size: calc(clamp(1.5rem, 3vw, 2.3rem) * var(--cg-metric-scale, 1));
+  line-height: 1.25;
+}
+.training-metric--live strong {
+  font-size: calc(clamp(1.75rem, 3.5vw, 2.65rem) * var(--cg-metric-scale, 1));
+}
+.training-metric__target {
+  font-size: calc(clamp(1rem, 2vw, 1.6rem) * var(--cg-metric-scale, 1));
+  font-weight: 600;
+}
+.training-metric small {
+  font-size: calc(0.75rem * var(--cg-metric-scale, 1));
+  color: var(--cg-text-muted);
+}
+.training-secondary {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  padding: 12px 0;
+}
+.training-secondary strong {
+  font-size: 1.25rem;
+}
+.training-profile {
+  margin: 8px 0;
+}
+.training-profile__chart {
+  display: grid;
+  grid-template-columns: 3.5rem minmax(0, 1fr);
+  gap: 8px;
+  height: 140px;
+}
+.training-profile__chart--dual {
+  grid-template-columns: 3.5rem minmax(0, 1fr) 3.5rem;
+}
+.training-profile__plot {
+  position: relative;
+  min-width: 0;
+}
+.training-profile__legend {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 0.65rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.training-profile__legend span::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  margin-right: 4px;
+  vertical-align: middle;
+  border-top: 2px solid currentColor;
+}
+.training-trace-power {
+  color: var(--cg-telemetry-power);
+}
+.training-trace-hr {
+  color: var(--cg-telemetry-heart-rate);
+}
+.training-trace-cadence {
+  color: var(--cg-telemetry-cadence);
+}
+.training-profile__scale {
+  position: relative;
+  color: var(--cg-text-muted);
+  font-size: 0.7rem;
+  font-variant-numeric: tabular-nums;
+}
+.training-profile__scale > span {
+  position: absolute;
+  right: 0;
+  transform: translateY(-50%);
+}
+.training-profile__scale > .training-profile__unit {
+  top: 0;
+  transform: none;
+  font-weight: 650;
+}
+.training-profile__chart--dual > .training-profile__scale:last-child > span {
+  right: auto;
+  left: 0;
+}
+.training-profile__grid {
+  stroke: var(--cg-border-strong);
+  stroke-width: 1;
+  opacity: 0.5;
+}
+.training-profile svg {
+  display: block;
+  width: 100%;
+  height: 140px;
+}
+.training-coaching {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+  padding: 12px;
+  margin: 0;
+  border-radius: 6px;
+  background: var(--cg-surface-raised);
+  text-align: center;
+  font-size: clamp(1.05rem, 2vw, 1.5rem);
+  overflow-wrap: anywhere;
+}
+.training-coaching-overlay,
+.training-state-overlay {
+  z-index: 30;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100% - 32px));
+  max-height: 60dvh;
+  overflow: hidden;
+  pointer-events: none;
+}
+.training-state-overlay {
+  position: fixed;
+  top: 18dvh;
+}
+.training-coaching-overlay {
+  position: absolute;
+  max-height: min(60dvh, var(--cg-coaching-space, 0px));
+  opacity: 0;
+  transition: opacity 240ms ease-in-out;
+}
+.training-coaching-overlay.is-visible {
+  opacity: 1;
+}
+/* Message sizes; wrapping and fitting keep every size inside the overlay. */
+.training-coaching-overlay {
+  --cg-coaching-font-size: clamp(1.05rem, 2vw, 1.5rem);
+  font-size: var(--cg-coaching-font-size);
+}
+.training-coaching-overlay--small {
+  --cg-coaching-font-size: clamp(0.9rem, 1.4vw, 1.15rem);
+}
+.training-coaching-overlay--large {
+  --cg-coaching-font-size: clamp(1.4rem, 3.5vw, 2.5rem);
+  width: min(960px, calc(100% - 32px));
+}
+.training-coaching-overlay .training-coaching {
+  animation: training-coaching-appear 240ms ease-out;
+  transition: none;
+  font-size: var(--cg-coaching-fit, 100%);
+  font-weight: 750;
+  color: var(--cg-color-primary);
+  background: color-mix(in srgb, var(--cg-surface-raised) 85%, transparent);
+}
+.training-coaching-overlay .training-coaching > * {
+  transition: none;
+}
+.training-coaching-overlay .training-coaching,
+.training-state-overlay {
+  border: 1px solid var(--cg-border-strong);
+  box-shadow: 0 8px 24px var(--cg-shadow);
+}
+@keyframes training-coaching-appear {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .training-coaching-overlay {
+    transition: none;
+  }
+  .training-coaching-overlay .training-coaching {
+    animation: none;
+  }
+}
+.training-coaching strong + span {
+  font-size: 0.9rem;
+  color: var(--cg-text-secondary);
+}
+.training-countdown {
+  text-align: center;
+  font-size: 4rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  background: var(--cg-surface-raised);
+  border-radius: 6px;
+}
+.training-countdown__label {
+  display: block;
+  font-size: 0.9rem;
+}
+.training-controls {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 16px;
+  margin: 14px 0;
+}
+.training-intensity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+  justify-self: start;
+}
+.training-intensity > strong {
+  min-width: 4rem;
+  text-align: center;
+  font-size: 1.2rem;
+}
+.training-intensity small {
+  display: block;
+  font-size: 0.62rem;
+  color: var(--cg-text-muted);
+}
+.training-controls button,
+.training-intensity button {
+  min-width: 48px;
+  min-height: 48px;
+}
+.training-controls .training-play {
+  min-height: 56px;
+  min-width: 170px;
+  font-size: 1.15rem;
+  justify-self: center;
+}
+.training-controls > .studio-actions {
+  justify-content: flex-end;
+  justify-self: end;
+}
+.training-controls--free-ride .training-play {
+  grid-column: 2;
+}
+.training-ride-erg {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+@media (max-width: 800px) {
+  .training-ride-erg {
+    grid-column: 1 / -1;
+  }
+  .training-controls--free-ride .training-play {
+    grid-column: 1 / -1;
+  }
+}
+.training-progress {
+  font-size: 0.72rem;
+  color: var(--cg-text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.training-progress > span {
+  white-space: nowrap;
+}
+.training-progress progress {
+  flex: 1;
+  min-width: 30px;
+  height: 8px;
+  accent-color: var(--cg-color-primary);
+}
+.training-setting {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 14px 0;
+}
+.training-setting input:not([type='checkbox']),
+.training-setting textarea {
+  flex: 1;
+  min-width: min(250px, 100%);
+}
+.training-setting textarea {
+  min-height: 100px;
+}
+.training-setting input[type='checkbox'] {
+  width: 22px;
+  height: 22px;
+}
+.training-return {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  background: var(--cg-surface-raised);
+  color: var(--cg-text-primary);
+  padding: 12px 24px;
+  border-top: 2px solid var(--cg-color-primary);
+  z-index: 20;
+}
+@media (max-width: 800px) {
+  .training-primary {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .training-secondary {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .training-controls {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .training-controls .training-play {
+    grid-row: 1;
+  }
+  .training-intensity {
+    justify-self: center;
+  }
+  .training-controls > .studio-actions {
+    justify-content: center;
+    justify-self: center;
+  }
+}
+@media (max-width: 480px) {
+  .training-session-page {
+    gap: 0;
+    padding: 8px;
+  }
+  .training-dock-space {
+    min-height: 0;
+  }
+  .training-dock {
+    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+  }
+  .training-dock__header {
+    gap: 6px 12px;
+    padding-bottom: 4px;
+  }
+  .training-dock__sources {
+    gap: 4px 8px;
+  }
+  .training-primary,
+  .training-secondary {
+    gap: 6px 4px;
+    padding-block: 6px;
+  }
+  .training-dock .training-metric__label {
+    margin-bottom: 2px;
+    letter-spacing: 0.03em;
+  }
+  .training-primary strong {
+    font-size: calc(1.25rem * var(--cg-metric-scale, 1));
+  }
+  .training-primary .training-metric--live strong {
+    font-size: calc(1.5rem * var(--cg-metric-scale, 1));
+  }
+  .training-primary .training-metric__target {
+    font-size: calc(0.9rem * var(--cg-metric-scale, 1));
+  }
+  .training-secondary strong {
+    font-size: calc(1rem * var(--cg-metric-scale, 1));
+  }
+  .training-dock .training-profile {
+    --training-chart-height: clamp(68px, 11dvh, 108px);
+    margin-block: 6px;
+  }
+  .training-dock .training-profile__chart,
+  .training-dock .training-profile svg {
+    height: var(--training-chart-height);
+  }
+  .training-dock .training-profile__chart {
+    --training-chart-axis-width: 2.75rem;
+    grid-template-columns: var(--training-chart-axis-width) minmax(0, 1fr);
+    gap: 4px;
+  }
+  .training-dock .training-profile__chart--dual {
+    grid-template-columns:
+      var(--training-chart-axis-width) minmax(0, 1fr)
+      var(--training-chart-axis-width);
+  }
+  .training-dock .training-profile__scale {
+    line-height: 1;
+  }
+  .training-controls {
+    grid-template-columns: auto minmax(0, 1fr);
+    gap: 8px;
+    margin: 8px 0;
+  }
+  .training-controls .training-play {
+    grid-row: auto;
+    justify-self: stretch;
+    min-width: 0;
+    padding-inline: 8px;
+    font-size: 1rem;
+    text-align: center;
+  }
+  .training-intensity {
+    gap: 4px;
+  }
+  .training-intensity > strong {
+    min-width: 2.75rem;
+    font-size: 1rem;
+  }
+  .training-controls > .studio-actions {
+    grid-column: 1 / -1;
+  }
+  .training-controls > .studio-actions:empty {
+    display: none;
+  }
+  .training-progress {
+    gap: 6px;
+    font-size: 0.65rem;
+  }
+  .training-dock__title {
+    gap: 10px;
+  }
+  .training-dock__title img {
+    width: 85px;
+  }
+}
+
+@media (min-width: 801px), (pointer: coarse) and (min-width: 600px) and (min-height: 500px) {
+  .training-session-page:has(.training-graphs .training-profile)
+    .training-dock-space {
+    display: none;
+  }
+  .training-dock:has(.training-graphs .training-profile) {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .training-dock .training-graphs {
+    display: grid;
+    flex: 1 0 0;
+    grid-auto-rows: minmax(100px, 1fr);
+    gap: 8px;
+    margin-block: 8px;
+  }
+  .training-dock .training-profile {
+    display: grid;
+    flex: 1;
+    min-height: 0;
+    margin: 0;
+  }
+  .training-dock .training-profile-group {
+    display: flex;
+    flex-direction: column;
+  }
+  .training-dock .training-profile__chart {
+    height: auto;
+  }
+  .training-dock .training-profile svg {
+    position: absolute;
+    inset: 0;
+    height: 100%;
+  }
+}
+
+@media (pointer: coarse) and (600px <= width <= 1600px) and (min-height: 500px) {
+  .training-dock-space {
+    display: none;
+  }
+  .training-dock {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+  }
+  .training-state-overlay {
+    top: 50dvh;
+    transform: translate(-50%, -50%);
+  }
+  .training-controls {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    margin-block-start: auto;
+    padding-block-start: 14px;
+  }
+  .training-controls .training-play {
+    grid-row: auto;
+  }
+  .training-intensity {
+    justify-self: start;
+    gap: 6px;
+  }
+  .training-intensity > strong {
+    min-width: 3.25rem;
+  }
+  .training-controls > .studio-actions {
+    justify-content: flex-end;
+    justify-self: end;
+  }
+}

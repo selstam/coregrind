@@ -1,0 +1,697 @@
+.plans-page {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.plans-page :is(h1, h2, h3, p, dl, dd, figure) {
+  margin: 0;
+}
+
+.plans-page__intro,
+.plan-detail__description {
+  margin-top: 0.35rem;
+  color: var(--cg-text-secondary);
+}
+
+.plan-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Banner: current plan or spotlight */
+
+.plan-banner {
+  display: grid;
+  gap: 1rem 1.5rem;
+  grid-template-columns: minmax(0, 1fr);
+  padding: 1.1rem 1.25rem;
+  border: 1px solid var(--cg-color-primary);
+  border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--cg-color-primary) 8%, var(--cg-surface-panel));
+}
+
+.plan-banner__text {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.plan-banner__label {
+  color: var(--cg-color-primary);
+  font-size: 0.75rem;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.plan-banner h2 {
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.plan-banner__details,
+/*
+ * Facts are split by thin rules. Every fact carries a rule and a gap on its start side, and the list is shifted left
+ * by that much and clipped, so the first fact on each line, including after wrapping, starts clean.
+ */
+.plan-facts {
+  --plan-fact-lead: calc(0.75rem + 1px);
+  display: flex;
+  flex-wrap: wrap;
+  row-gap: 0.35rem;
+  margin-inline-start: calc(-1 * var(--plan-fact-lead));
+  clip-path: inset(-0.5rem 0 -0.5rem var(--plan-fact-lead));
+  color: var(--cg-text-secondary);
+  font-size: 0.85rem;
+}
+
+.plan-facts > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding-inline: 0.75rem;
+  border-inline-start: 1px solid var(--cg-border-strong);
+  white-space: nowrap;
+}
+
+.plan-facts .plan-icon {
+  color: var(--cg-color-primary);
+}
+
+.plan-banner__details span + span::before {
+  content: '·';
+  margin-inline-end: 0.5rem;
+  color: var(--cg-text-muted);
+}
+
+.plan-banner__note {
+  color: var(--cg-text-secondary);
+}
+
+.plan-banner__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  align-items: center;
+}
+
+.plan-banner__actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+
+.plan-danger-button {
+  border-color: var(--cg-status-error);
+  color: var(--cg-status-error);
+}
+
+.plan-danger-button.primary-button {
+  background: var(--cg-status-error);
+  color: var(--cg-surface-panel);
+}
+
+@media (min-width: 900px) {
+  .plan-banner {
+    grid-template-columns: minmax(0, 1.2fr) minmax(14rem, 1fr) auto;
+    align-items: center;
+  }
+
+  .plan-banner__actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
+
+/* Day-time chart */
+
+.plan-day-chart {
+  margin: 0;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.plan-day-chart__day {
+  display: grid;
+  gap: 0.3rem;
+  justify-items: center;
+}
+
+.plan-day-chart__track {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  inline-size: 100%;
+  block-size: 4.5rem;
+  border-block-end: 1px solid var(--cg-border-strong);
+}
+
+.plan-day-chart__bar {
+  inline-size: min(100%, 2.4rem);
+  border-radius: 0.25rem 0.25rem 0 0;
+  background: var(--plan-day-colour, var(--cg-color-primary));
+}
+
+/* Day colours follow the power zones: blue and green for easy days through orange and red for hard ones. */
+[data-zone='2'] { --plan-day-colour: var(--cg-zone-2); }
+[data-zone='3'] { --plan-day-colour: var(--cg-zone-3); }
+[data-zone='4'] { --plan-day-colour: var(--cg-zone-4); }
+[data-zone='5'] { --plan-day-colour: var(--cg-zone-5); }
+[data-zone='6'] { --plan-day-colour: var(--cg-zone-6); }
+
+.plan-intensity-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 0.85rem;
+  margin: 0;
+  padding: 0;
+  color: var(--cg-text-secondary);
+  font-size: 0.8rem;
+  list-style: none;
+}
+
+.plan-intensity-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.plan-intensity-legend__swatch {
+  inline-size: 0.7rem;
+  block-size: 0.7rem;
+  border-radius: 0.15rem;
+  background: var(--plan-day-colour);
+}
+
+.plan-day-chart__label {
+  color: var(--cg-text-secondary);
+  font-size: 0.7rem;
+  font-weight: 650;
+  text-transform: uppercase;
+}
+
+.plan-day-chart__label[data-today] {
+  border-radius: 0.5rem;
+  background: var(--cg-color-primary);
+  box-shadow: 0 0 0 2px var(--cg-color-primary);
+  color: var(--cg-color-on-primary);
+  font-weight: 750;
+}
+
+@media (forced-colors: active) {
+  .plan-day-chart__label[data-today] {
+    outline: 1px solid CanvasText;
+  }
+}
+
+/* Filters and catalog */
+
+.plan-filters {
+  display: grid;
+  gap: 0.6rem;
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.plan-filters :is(input, select) {
+  inline-size: 100%;
+  min-height: 44px;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--cg-border-strong);
+  border-radius: 6px;
+  background: var(--cg-surface-panel);
+  color: var(--cg-text-primary);
+  font: inherit;
+}
+
+@media (min-width: 760px) {
+  .plan-filters {
+    grid-template-columns: minmax(12rem, 2fr) repeat(3, minmax(10rem, 1fr));
+  }
+}
+
+.plan-catalog {
+  display: grid;
+  gap: 0.9rem;
+}
+
+.plan-catalog__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+}
+
+.plan-catalog__header p {
+  color: var(--cg-text-secondary);
+}
+
+.plan-catalog__count {
+  margin-inline-start: auto !important;
+  font-size: 0.85rem;
+}
+
+.plan-grid {
+  display: grid;
+  gap: 1rem;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 18rem), 1fr));
+}
+
+.plan-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 1.25rem;
+  border: 1px solid var(--cg-border);
+  border-radius: 0.8rem;
+  background: var(--cg-surface-panel);
+}
+
+.plan-card:hover,
+.plan-card:focus-within {
+  border-color: var(--cg-border-strong);
+  background: var(--cg-surface-raised);
+}
+
+/* Zero specificity, so parts with their own margins (such as the facts list) keep them. */
+:where(.plan-card > *) {
+  margin: 0;
+}
+
+.plan-card h3 {
+  margin-block-start: 0.5rem;
+  font-size: 1.4rem;
+  line-height: 1.25;
+}
+
+.plan-card__title {
+  color: var(--cg-text-primary);
+  text-decoration: none;
+}
+
+/* The whole card opens the plan; the title stays the single focusable link. */
+.plan-card__title::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.plan-card__title:focus-visible {
+  outline: none;
+}
+
+.plan-card__title:focus-visible::after {
+  outline: 3px solid var(--cg-focus-ring);
+  outline-offset: 2px;
+}
+
+.plan-card__description {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--cg-text-secondary);
+  font-size: 0.9rem;
+}
+
+/* Sits above the card-wide title link so it gets its own hover and click. */
+.plan-card__button {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  margin-block-start: auto;
+  text-decoration: none;
+}
+
+.plan-empty {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: start;
+  padding: 1.25rem;
+  border: 1px dashed var(--cg-border-strong);
+  border-radius: 0.8rem;
+  color: var(--cg-text-secondary);
+}
+
+/* Plan detail */
+
+.plan-detail__header {
+  display: grid;
+  gap: 0.9rem;
+  padding-inline-start: 1rem;
+  border-inline-start: 4px solid var(--cg-color-primary);
+}
+
+.plan-detail__header h1 {
+  font-size: clamp(1.6rem, 4vw, 2.2rem);
+}
+
+.plan-detail__attribution,
+.plan-detail__hint,
+.plan-detail__footnote {
+  margin-top: 0.35rem;
+  color: var(--cg-text-secondary);
+  font-size: 0.85rem;
+}
+
+.plan-detail__action {
+  display: grid;
+  gap: 0.4rem;
+  justify-items: start;
+  max-inline-size: 22rem;
+}
+
+.plan-detail__actions {
+  display: flex;
+  align-items: start;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+}
+
+.plan-detail__action a {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+}
+
+.plan-detail__following {
+  color: var(--cg-status-success);
+  font-weight: 700;
+}
+
+.plan-detail__notice {
+  padding: 0.65rem 0.9rem;
+  border-inline-start: 4px solid var(--cg-status-information);
+  border-radius: 0.4rem;
+  background: var(--cg-surface-raised);
+}
+
+.plan-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  border: 1px solid var(--cg-border);
+  border-radius: 0.8rem;
+  background: var(--cg-surface-panel);
+}
+
+.plan-stats > div {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.85rem 1rem;
+  text-align: center;
+}
+
+.plan-stats > div + div {
+  border-inline-start: 1px solid var(--cg-border);
+}
+
+.plan-stats dt {
+  color: var(--cg-text-secondary);
+  font-size: 0.8rem;
+}
+
+.plan-stats dd {
+  font-size: 1.35rem;
+  font-weight: 750;
+}
+
+.plan-stats small {
+  margin-inline-start: 0.15rem;
+  color: var(--cg-text-secondary);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.plan-schedule,
+.plan-block {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.plan-block__header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+.plan-block__header h3 {
+  font-size: 1.1rem;
+}
+
+.plan-block__weeks {
+  color: var(--cg-text-secondary);
+  font-size: 0.85rem;
+}
+
+.plan-chip {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--cg-color-primary);
+  border-radius: 999px;
+  color: var(--cg-color-primary);
+  font-size: 0.75rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.plan-chip--muted {
+  border-color: var(--cg-border-strong);
+  color: var(--cg-text-secondary);
+}
+
+.plan-week {
+  border: 1px solid var(--cg-border);
+  border-radius: 0.8rem;
+  background: var(--cg-surface-panel);
+}
+
+.plan-week > summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.35rem 0.75rem;
+  min-height: 48px;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+}
+
+.plan-week__title {
+  font-size: 1.05rem;
+  font-weight: 750;
+}
+
+.plan-week__totals {
+  color: var(--cg-text-secondary);
+}
+
+.plan-week__note {
+  padding: 0 1rem 0.75rem;
+  color: var(--cg-text-secondary);
+}
+
+.plan-dialog-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.6rem;
+}
+
+/* Week grid: Monday to Sunday like the calendar. */
+
+.plan-week__days {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0 0.75rem 0.75rem;
+  list-style: none;
+}
+
+.plan-day {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  min-width: 0;
+}
+
+.plan-day__name {
+  margin: 0;
+  color: var(--cg-text-secondary);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.plan-day__name abbr {
+  text-decoration: none;
+}
+
+.plan-day__rest {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--cg-text-muted);
+  font-size: 0.85rem;
+}
+
+/* Narrow screens: a list of the days that have sessions. */
+.plan-day[data-rest] {
+  display: none;
+}
+
+.plan-icon {
+  inline-size: 1rem;
+  block-size: 1rem;
+  flex: none;
+}
+
+.plan-icon--bike {
+  inline-size: 1.75rem;
+  block-size: 1.2rem;
+}
+
+.plan-session {
+  position: relative;
+  display: grid;
+  gap: 0.45rem;
+  align-content: start;
+  min-width: 0;
+  padding: 0.7rem 0.75rem 0.65rem 1rem;
+  border: 1px solid var(--cg-border);
+  border-radius: 0.6rem;
+  background: var(--cg-surface-raised);
+  cursor: pointer;
+}
+
+.plan-session::before {
+  content: '';
+  position: absolute;
+  inset-block: 0.7rem auto;
+  inset-inline-start: 0.45rem;
+  inline-size: 3px;
+  block-size: 1.2rem;
+  border-radius: 2px;
+  background: var(--cg-color-primary);
+}
+
+.plan-session:hover {
+  border-color: var(--cg-border-strong);
+}
+
+.plan-session__title {
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.plan-session__name {
+  color: var(--cg-text-primary);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.plan-session__name:hover {
+  text-decoration: underline;
+}
+
+.plan-session__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.plan-session__note {
+  color: var(--cg-text-secondary);
+  font-size: 0.8rem;
+}
+
+.plan-session__chart {
+  display: block;
+  inline-size: 100%;
+  block-size: 2.6rem;
+}
+
+.plan-session__metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.45rem;
+  margin: 0;
+  font-size: 0.8rem;
+}
+
+.plan-session__metrics > div {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.plan-session__metrics > div + div {
+  padding-inline-start: 0.45rem;
+  border-inline-start: 1px solid var(--cg-border);
+}
+
+.plan-session__metrics dt {
+  display: inline-flex;
+  color: var(--cg-text-secondary);
+}
+
+.plan-session__metrics dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+@media (min-width: 1100px) {
+  .plan-week__days {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0;
+    padding: 0;
+    border-top: 1px solid var(--cg-border);
+  }
+
+  .plan-day,
+  .plan-day[data-rest] {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    padding: 0 0.35rem 0.5rem;
+    border-inline-start: 1px solid var(--cg-border);
+  }
+
+  .plan-day:first-child {
+    border-inline-start: 0;
+  }
+
+  .plan-day__name {
+    padding-block: 0.5rem;
+    margin-inline: -0.35rem;
+    border-bottom: 1px solid var(--cg-border);
+    text-align: center;
+  }
+
+  .plan-day__rest {
+    flex-direction: column;
+    justify-content: center;
+    min-block-size: 7rem;
+  }
+
+  .plan-session {
+    padding-inline-end: 0.55rem;
+  }
+
+  .plan-session__metrics {
+    font-size: 0.72rem;
+  }
+}

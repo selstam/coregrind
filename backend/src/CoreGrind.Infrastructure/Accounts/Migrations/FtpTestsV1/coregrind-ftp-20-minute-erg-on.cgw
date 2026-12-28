@@ -1,0 +1,214 @@
+{
+  "name": "CoreGrind 20-minute FTP test · ERG on",
+  "sport": "cycling",
+  "sequence": [
+    {
+      "id": "71fd69e6-cc0d-585f-9c1e-4a2b38a6aa69",
+      "name": "Easy warm-up",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 0.55
+      },
+      "nameMode": "manual",
+      "durationSeconds": 1200,
+      "ergMode": "off"
+    },
+    {
+      "id": "306840f7-9440-5c6c-9357-909c8cb01e02",
+      "name": "Spin-up 1",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 0.6
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "off",
+      "prompts": [
+        {
+          "id": "1afa1111-7151-57fa-a410-844a15ce1dba",
+          "text": "Spin up to about 100 rpm. Keep it smooth.",
+          "anchor": "start",
+          "offsetSeconds": 0,
+          "displayDurationSeconds": 6
+        }
+      ]
+    },
+    {
+      "id": "2d0deca6-0208-5f8e-9865-fca0536f056c",
+      "name": "Easy spin",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 0.5
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "off"
+    },
+    {
+      "id": "88caa780-d445-5f90-95e0-16d0c38644f8",
+      "name": "Spin-up 2",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 0.6
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "off"
+    },
+    {
+      "id": "25c929fd-7d84-519c-a5d9-b29fe7673a1c",
+      "name": "Easy spin",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 0.5
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "off"
+    },
+    {
+      "id": "aaa3cdfd-4ef9-5383-822d-fc43bd31a96a",
+      "name": "Spin-up 3",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 0.6
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "off"
+    },
+    {
+      "id": "36ba9389-86d6-5a10-b443-ccef083cf2cd",
+      "name": "Easy spin",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 0.5
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "off"
+    },
+    {
+      "id": "b26cdb42-a8ce-5c00-89df-79679e61f25e",
+      "name": "Easy riding",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 0.55
+      },
+      "nameMode": "manual",
+      "durationSeconds": 300,
+      "ergMode": "off"
+    },
+    {
+      "id": "d86c651d-b734-58a6-8809-304ee403da1c",
+      "name": "5-minute hard primer",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 1.15
+      },
+      "nameMode": "manual",
+      "durationSeconds": 300,
+      "ergMode": "off",
+      "prompts": [
+        {
+          "id": "3841937b-04f7-5f03-8bec-f1ef417e48f6",
+          "text": "Build into a hard, steady effort. Pace it for the full five minutes.",
+          "anchor": "start",
+          "offsetSeconds": 0,
+          "displayDurationSeconds": 7
+        }
+      ]
+    },
+    {
+      "id": "93059ea5-66c0-58b2-9e7b-6fdbe393086c",
+      "name": "Recovery",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 0.5
+      },
+      "nameMode": "manual",
+      "durationSeconds": 600,
+      "ergMode": "off"
+    },
+    {
+      "id": "39ce675d-f4ae-530c-8c43-6f6672716715",
+      "name": "20-minute FTP effort",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 1.05263
+      },
+      "nameMode": "manual",
+      "durationSeconds": 1200,
+      "ergMode": "on",
+      "prompts": [
+        {
+          "id": "d9e8a973-1a19-5bd7-b648-f2562c71dc87",
+          "text": "ERG is on. Settle into a cadence you can hold.",
+          "anchor": "start",
+          "offsetSeconds": 0,
+          "displayDurationSeconds": 7
+        },
+        {
+          "id": "70c4f64c-0c1d-5909-9f2c-0e8be27490c3",
+          "text": "Halfway. Keep your power steady.",
+          "anchor": "start",
+          "offsetSeconds": 600,
+          "displayDurationSeconds": 6
+        },
+        {
+          "id": "302f1f8d-0cd4-5661-914a-1fa68317961f",
+          "text": "Two minutes left. If you have more to give, raise the intensity gradually.",
+          "anchor": "start",
+          "offsetSeconds": 1080,
+          "displayDurationSeconds": 7
+        }
+      ]
+    },
+    {
+      "id": "cfc62c05-6bff-5172-89d9-c4c132b5f083",
+      "name": "Cooldown",
+      "type": "steady",
+      "power": {
+        "unit": "ftp",
+        "target": 0.5
+      },
+      "nameMode": "manual",
+      "durationSeconds": 600,
+      "ergMode": "off",
+      "prompts": [
+        {
+          "id": "570e533f-473f-5816-9f26-e38b5debe7af",
+          "text": "Spin easy. Check your ride summary after saving.",
+          "anchor": "start",
+          "offsetSeconds": 0,
+          "displayDurationSeconds": 6
+        }
+      ]
+    }
+  ],
+  "description": "A paced 20-minute FTP effort with ERG holding the selected target.",
+  "documentType": "workout",
+  "schemaVersion": 2,
+  "blockDefinitions": [],
+  "coreGrindFtpTest": {
+    "protocolId": "ftp-20-minute",
+    "protocolVersion": 1,
+    "scoredIntervalIds": [
+      "39ce675d-f4ae-530c-8c43-6f6672716715"
+    ]
+  },
+  "tags": [
+    "FTP Test"
+  ]
+}

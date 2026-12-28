@@ -1,0 +1,60 @@
+.info-tip {
+  position: relative;
+  display: inline-flex;
+  vertical-align: -3px;
+  margin-inline-start: 6px;
+}
+/* Higher specificity than page-wide button styles such as .workout-studio button. */
+.info-tip button.info-tip__button {
+  position: relative;
+  display: inline-grid;
+  width: 16px;
+  min-width: 0;
+  height: 16px;
+  min-height: 0;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--cg-text-muted);
+  line-height: 0;
+  cursor: pointer;
+}
+.info-tip button.info-tip__button:hover,
+.info-tip button.info-tip__button[aria-expanded='true'] {
+  color: var(--cg-color-primary);
+}
+.info-tip button.info-tip__button:focus-visible {
+  outline: 2px solid var(--cg-focus-ring);
+  outline-offset: 2px;
+}
+/* A 40 px touch target around the 16 px icon. */
+.info-tip button.info-tip__button::after {
+  position: absolute;
+  inset: -12px;
+  content: '';
+}
+.info-tip__bubble {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: -8px;
+  display: block;
+  width: max-content;
+  max-width: min(20rem, calc(100vw - 16px));
+  padding: 10px 12px;
+  border: 1px solid var(--cg-border-strong);
+  border-radius: 8px;
+  background: var(--cg-surface-raised);
+  box-shadow: 0 8px 24px rgb(0 0 0 / 25%);
+  color: var(--cg-text-primary);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: start;
+  white-space: normal;
+}
+.info-tip__bubble a {
+  color: var(--cg-color-primary);
+}

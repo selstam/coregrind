@@ -1,0 +1,94 @@
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        COREGRIND_COMMIT_SHA: ${COREGRIND_COMMIT_SHA:-}
+    ports:
+      - "127.0.0.1:${COREGRIND_HTTP_PORT:-8080}:8080"
+    networks:
+      coregrind_proxy:
+        ipv4_address: ${COREGRIND_DEV_FRONTEND_IP:-10.237.41.10}
+    depends_on:
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backend:
+    logging:
+      driver: local
+      options:
+        max-size: "10m"
+        max-file: "3"
+    build:
+      context: .
+      dockerfile: backend/src/CoreGrind.Api/Dockerfile
+      args:
+        COREGRIND_COMMIT_SHA: ${COREGRIND_COMMIT_SHA:-}
+    environment:
+      ASPNETCORE_ENVIRONMENT: Development
+      ConnectionStrings__Postgres: ${ConnectionStrings__Postgres:-Host=postgres;Port=5432;Database=coregrind;Username=coregrind;Password=coregrind-development-only}
+      DataProtection__KeysPath: /var/coregrind/keys
+      Accounts__RegistrationEnabled: ${COREGRIND_REGISTRATION_ENABLED:-true}
+      Accounts__ActivityRetention__IpDays: ${COREGRIND_SIGN_IN_IP_RETENTION_DAYS:-30}
+      Accounts__ActivityRetention__HistoryDays: ${COREGRIND_ACCOUNT_HISTORY_RETENTION_DAYS:-90}
+      COREGRIND_SMTP_HOST: ${COREGRIND_SMTP_HOST:-}
+      COREGRIND_SETUP_TOKEN: ${COREGRIND_SETUP_TOKEN:-}
+      COREGRIND_ENCRYPTION_KEY: ${COREGRIND_ENCRYPTION_KEY:-}
+      COREGRIND_PUBLIC_URL: ${COREGRIND_PUBLIC_URL:-}
+      COREGRIND_HUB_BASEURL: ${COREGRIND_HUB_BASEURL:-}
+      COREGRIND_SMTP_PORT: ${COREGRIND_SMTP_PORT:-}
+      COREGRIND_SMTP_SECURESOCKETOPTIONS: ${COREGRIND_SMTP_SECURESOCKETOPTIONS:-}
+      COREGRIND_SMTP_AUTHENTICATE: ${COREGRIND_SMTP_AUTHENTICATE:-}
+      COREGRIND_SMTP_USERNAME: ${COREGRIND_SMTP_USERNAME:-}
+      COREGRIND_SMTP_PASSWORD: ${COREGRIND_SMTP_PASSWORD:-}
+      COREGRIND_SMTP_MAILFROM: ${COREGRIND_SMTP_MAILFROM:-}
+      COREGRIND_SMTP_TIMEOUTMILLISECONDS: ${COREGRIND_SMTP_TIMEOUTMILLISECONDS:-}
+      ReverseProxy__TrustedFrontend: ${COREGRIND_DEV_FRONTEND_IP:-10.237.41.10}
+      Integrations__Strava__ClientId: ${COREGRIND_STRAVA_CLIENT_ID:-}
+      Integrations__Strava__ClientSecret: ${COREGRIND_STRAVA_CLIENT_SECRET:-}
+      Integrations__Strava__CallbackUrl: ${COREGRIND_STRAVA_CALLBACK_URL:-}
+      Integrations__Strava__WebhookSecret: ${COREGRIND_STRAVA_WEBHOOK_SECRET:-}
+    volumes:
+      - account-keys:/var/coregrind/keys
+    expose:
+      - "8080"
+    networks:
+      default: {}
+      coregrind_proxy: {}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://127.0.0.1:8080/health"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-coregrind}
+      POSTGRES_USER: ${POSTGRES_USER:-coregrind}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-coregrind-development-only}
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+networks:
+  coregrind_proxy:
+    ipam:
+      config:
+        - subnet: ${COREGRIND_DEV_PROXY_SUBNET:-10.237.41.0/24}
+
+volumes:
+  postgres-data:
+  account-keys:

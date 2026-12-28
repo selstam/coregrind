@@ -1,0 +1,60 @@
+name: CoreGrind Feedback
+description: Report a bug or suggest an improvement.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for helping make CoreGrind better!
+        Please check existing issues before submitting a new one.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: What type of feedback is this?
+      options:
+        - Bug report
+        - Feature request
+        - Usability improvement
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, or what would you like to improve?
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+      description: What did you expect to happen?
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: If reporting a bug, describe how to reproduce it.
+      placeholder: |
+        1. Go to...
+        2. Click on...
+        3. Observe...
+
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Provide any relevant information about your setup.
+      placeholder: |
+        Device and operating system:
+        Browser and version:
+        Smart trainer or sensors (if applicable):
+
+  - type: textarea
+    id: additional
+    attributes:
+      label: Additional information
+      description: Screenshots, error messages or other relevant details. Please remove any personal information, passwords and private links before posting.

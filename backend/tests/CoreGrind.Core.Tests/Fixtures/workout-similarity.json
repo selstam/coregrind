@@ -1,0 +1,33 @@
+{
+  "cases": [
+    {
+      "target": { "durationSeconds": 3600, "intensityFactor": 0.65, "difficulty": "moderate" },
+      "candidates": [
+        { "id": "missing", "durationSeconds": 3600, "intensityFactor": null, "difficulty": "moderate" },
+        { "id": "b-tie", "durationSeconds": 4000, "intensityFactor": 0.65, "difficulty": "moderate" },
+        { "id": "weighted", "durationSeconds": 2700, "intensityFactor": 0.62, "difficulty": "easy" },
+        { "id": "exact", "durationSeconds": 3600, "intensityFactor": 0.65, "difficulty": "moderate" },
+        { "id": "harder", "durationSeconds": 3600, "intensityFactor": 0.80, "difficulty": "hard" },
+        { "id": "a-tie", "durationSeconds": 3200, "intensityFactor": 0.65, "difficulty": "moderate" }
+      ],
+      "expected": ["exact", "a-tie", "b-tie", "harder", "weighted", "missing"]
+    },
+    {
+      "target": { "durationSeconds": 3600, "intensityFactor": null, "difficulty": "easy" },
+      "candidates": [
+        { "id": "longer", "durationSeconds": 4100, "intensityFactor": 0.65, "difficulty": "easy" },
+        { "id": "unclassified-difficulty", "durationSeconds": 3600, "intensityFactor": null, "difficulty": null },
+        { "id": "hard", "durationSeconds": 3600, "intensityFactor": 0.65, "difficulty": "hard" }
+      ],
+      "expected": ["unclassified-difficulty", "longer", "hard"]
+    },
+    {
+      "target": { "durationSeconds": 3600, "intensityFactor": null, "difficulty": null },
+      "candidates": [
+        { "id": "longer", "durationSeconds": 3660, "intensityFactor": 0.65, "difficulty": "moderate" },
+        { "id": "same-duration", "durationSeconds": 3600, "intensityFactor": null, "difficulty": "hard" }
+      ],
+      "expected": ["same-duration", "longer"]
+    }
+  ]
+}

@@ -1,0 +1,433 @@
+{
+  "name": "CoreGrind Ramp FTP test",
+  "sport": "cycling",
+  "sequence": [
+    {
+      "id": "69c42edf-ae82-50ca-961b-c7fb551cf96a",
+      "name": "Easy warm-up",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 60
+      },
+      "nameMode": "manual",
+      "durationSeconds": 300,
+      "ergMode": "off"
+    },
+    {
+      "id": "0fd9236f-269d-5dbe-83e2-4799a7ee9311",
+      "name": "Ramp · 100 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 100
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on",
+      "prompts": [
+        {
+          "id": "d1e6baff-9654-5ed5-8ec7-61b0a52cd370",
+          "text": "Power rises by 20 W each minute. Stay seated and pedal steadily.",
+          "anchor": "start",
+          "offsetSeconds": 0,
+          "displayDurationSeconds": 7
+        },
+        {
+          "id": "ad6e6f44-67ef-5b6a-a180-5d0d9e487ac8",
+          "text": "If you can no longer hold the target, stop pedaling or choose End test.",
+          "anchor": "start",
+          "offsetSeconds": 25,
+          "displayDurationSeconds": 7
+        }
+      ]
+    },
+    {
+      "id": "dfba930f-491d-5b60-92a8-e54c9dcd9548",
+      "name": "Ramp · 120 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 120
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "21a02513-5770-5938-b1a7-c7219d1104ce",
+      "name": "Ramp · 140 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 140
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "17e69be7-792b-5258-8b76-62515decb968",
+      "name": "Ramp · 160 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 160
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "29b5faf4-c9a0-570e-810b-18ed6ac48406",
+      "name": "Ramp · 180 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 180
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "f9b9e9d6-68c6-52d6-be6b-8cb4cb62d11f",
+      "name": "Ramp · 200 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 200
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "781af168-67f4-5de5-baa9-daca146926f6",
+      "name": "Ramp · 220 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 220
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "7a3c53ec-1adc-5cd2-83dd-30b8e60a5cce",
+      "name": "Ramp · 240 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 240
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "c19c6b19-8561-5adb-b49e-2d720ccbcdc0",
+      "name": "Ramp · 260 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 260
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "5579759e-95da-5a0f-8183-c1db14370729",
+      "name": "Ramp · 280 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 280
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "241ca380-b9e4-56f5-b528-003a0c178528",
+      "name": "Ramp · 300 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 300
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "20e8a48e-f9df-5f3f-ae35-2641903cbacb",
+      "name": "Ramp · 320 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 320
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "5211a9db-e831-5511-a4dc-9f1b3c894ae9",
+      "name": "Ramp · 340 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 340
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "4b9c17e7-e61b-59b7-95ae-cf656e03defb",
+      "name": "Ramp · 360 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 360
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "7ac779eb-851b-5d57-9db9-503faeed1c6c",
+      "name": "Ramp · 380 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 380
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "466e504e-f3a1-5d59-b598-a28e4715261b",
+      "name": "Ramp · 400 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 400
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "f795cab1-fc16-5dd2-a443-25e736fb21c8",
+      "name": "Ramp · 420 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 420
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "8599689f-842e-5e58-83de-acdaae7c7d65",
+      "name": "Ramp · 440 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 440
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "2d607cec-f715-57b2-a19d-496c4e70206c",
+      "name": "Ramp · 460 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 460
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "c838eba4-9da5-5f16-8bd7-4614135b651e",
+      "name": "Ramp · 480 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 480
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "57b4a847-3677-5ecb-9ae5-e5be1ccd53c1",
+      "name": "Ramp · 500 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 500
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "9fb1dd59-95e7-50c6-9a70-11f9ab622bb7",
+      "name": "Ramp · 520 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 520
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "6e0419f8-cb76-5d90-84fa-1f2b10af2150",
+      "name": "Ramp · 540 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 540
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "343944fa-7951-59bb-9513-8aec6661f8dd",
+      "name": "Ramp · 560 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 560
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "d07413d6-fca2-5e68-9634-60c9fd1f8870",
+      "name": "Ramp · 580 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 580
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "45ebe56d-95ed-577e-ac63-ecf17fac9cca",
+      "name": "Ramp · 600 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 600
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "5b7e7235-b8d4-56e0-a19c-5fa330386bea",
+      "name": "Ramp · 620 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 620
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "8ce77403-3331-58af-9104-e9ec145e9437",
+      "name": "Ramp · 640 W",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 640
+      },
+      "nameMode": "manual",
+      "durationSeconds": 60,
+      "ergMode": "on"
+    },
+    {
+      "id": "13d690d5-7efc-5b3d-8aff-c483b8f724bd",
+      "name": "Cooldown",
+      "type": "steady",
+      "power": {
+        "unit": "watts",
+        "target": 70
+      },
+      "nameMode": "manual",
+      "durationSeconds": 600,
+      "ergMode": "off",
+      "prompts": [
+        {
+          "id": "50ae5d7f-ba35-53d8-9038-d80d6fe12165",
+          "text": "Spin easy. Check your ride summary after saving.",
+          "anchor": "start",
+          "offsetSeconds": 0,
+          "displayDurationSeconds": 6
+        }
+      ]
+    }
+  ],
+  "description": "One-minute steps starting at 100 W, rising by 20 W each minute. End the ramp when you can no longer hold the target.",
+  "documentType": "workout",
+  "schemaVersion": 2,
+  "blockDefinitions": [],
+  "coreGrindFtpTest": {
+    "protocolId": "ftp-ramp",
+    "protocolVersion": 1,
+    "scoredIntervalIds": [
+      "0fd9236f-269d-5dbe-83e2-4799a7ee9311",
+      "dfba930f-491d-5b60-92a8-e54c9dcd9548",
+      "21a02513-5770-5938-b1a7-c7219d1104ce",
+      "17e69be7-792b-5258-8b76-62515decb968",
+      "29b5faf4-c9a0-570e-810b-18ed6ac48406",
+      "f9b9e9d6-68c6-52d6-be6b-8cb4cb62d11f",
+      "781af168-67f4-5de5-baa9-daca146926f6",
+      "7a3c53ec-1adc-5cd2-83dd-30b8e60a5cce",
+      "c19c6b19-8561-5adb-b49e-2d720ccbcdc0",
+      "5579759e-95da-5a0f-8183-c1db14370729",
+      "241ca380-b9e4-56f5-b528-003a0c178528",
+      "20e8a48e-f9df-5f3f-ae35-2641903cbacb",
+      "5211a9db-e831-5511-a4dc-9f1b3c894ae9",
+      "4b9c17e7-e61b-59b7-95ae-cf656e03defb",
+      "7ac779eb-851b-5d57-9db9-503faeed1c6c",
+      "466e504e-f3a1-5d59-b598-a28e4715261b",
+      "f795cab1-fc16-5dd2-a443-25e736fb21c8",
+      "8599689f-842e-5e58-83de-acdaae7c7d65",
+      "2d607cec-f715-57b2-a19d-496c4e70206c",
+      "c838eba4-9da5-5f16-8bd7-4614135b651e",
+      "57b4a847-3677-5ecb-9ae5-e5be1ccd53c1",
+      "9fb1dd59-95e7-50c6-9a70-11f9ab622bb7",
+      "6e0419f8-cb76-5d90-84fa-1f2b10af2150",
+      "343944fa-7951-59bb-9513-8aec6661f8dd",
+      "d07413d6-fca2-5e68-9634-60c9fd1f8870",
+      "45ebe56d-95ed-577e-ac63-ecf17fac9cca",
+      "5b7e7235-b8d4-56e0-a19c-5fa330386bea",
+      "8ce77403-3331-58af-9104-e9ec145e9437"
+    ],
+    "endRampOnPedalStop": true
+  },
+  "tags": [
+    "FTP Test"
+  ]
+}

@@ -1,0 +1,15 @@
+.git
+**/bin
+**/obj
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+**/coverage
+.env
+.env.*
+!.env.example
+**/.local
+**/secrets.json
+**/*.pfx
+**/*.p12
+reference/auuki
