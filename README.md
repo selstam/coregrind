@@ -17,6 +17,24 @@ Equipment is optional. Without a trainer or sensors, CoreGrind shows the targets
 
 Bluetooth needs Chrome or Edge on Windows, macOS, ChromeOS or Android. See the [tested equipment](docs-site/src/content/docs/reference/supported-equipment.md).
 
+## Screenshots
+
+**Ride a workout** with live power, heart rate and cadence against the targets.
+
+![A workout in progress, with live power, heart rate and cadence above the workout profile](docs-site/src/assets/screenshots/workout.png)
+
+**Follow a training plan** in the calendar.
+
+![Training calendar showing a week of a training plan with four workouts](docs-site/src/assets/screenshots/calendar.png)
+
+**Browse workouts** from the CoreGrind Hub.
+
+![Workout page with duration, estimated training load and the interval profile](docs-site/src/assets/screenshots/workout-details.png)
+
+**Review your ride** afterwards.
+
+![Ride summary with power, heart rate and cadence charts](docs-site/src/assets/screenshots/ride-analysis.png)
+
 ## Run your own instance
 
 You need a Linux host with Docker Compose, a domain with HTTPS through a reverse proxy, and an SMTP account. The container images are published on GitHub, so there is nothing to build.
