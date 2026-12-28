@@ -11,6 +11,6 @@ npm run dev      # http://localhost:4321/coregrind/
 npm run build    # static output in docs-site/dist
 ```
 
-Pages live in `src/content/docs/`. Each top-level folder is one sidebar section, generated automatically. Link between pages with root paths such as `/riding/strava/`; the build adds the `/coregrind` base path from `astro.config.mjs`. In the `hero` links in `index.mdx`, use relative paths such as `getting-started/introduction/`.
+Pages live in `src/content/docs/`. Each top-level folder is one sidebar section, generated automatically. Link between pages with root paths such as `/riding/strava/`; the build adds the `/coregrind` base path from `astro.config.mjs`. The site has no front page: `astro.config.mjs` redirects the root to the introduction.
 
 GitHub Pages hosts the site at https://selstam.github.io/coregrind/. A push to `main` on GitHub that changes `docs-site/` deploys it.

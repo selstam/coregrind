@@ -28,6 +28,8 @@ const baseLinks = {
 export default defineConfig({
   site,
   base,
+  // There is no front page; the site opens on the introduction.
+  redirects: { '/': `${base.replace(/\/$/, '')}/getting-started/introduction/` },
   integrations: [
     baseLinks,
     starlight({

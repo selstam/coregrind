@@ -2,6 +2,8 @@
 
 **Earn every watt.** CoreGrind is a self-hosted indoor cycling and structured training app that runs in your browser. Whoever runs an instance keeps the accounts and training data on their own server.
 
+**[Read the documentation](https://selstam.github.io/coregrind/)**
+
 > CoreGrind is an alpha release. Features change often. Back up before you update.
 
 ## What it does
@@ -15,7 +17,7 @@
 
 Equipment is optional. Without a trainer or sensors, CoreGrind shows the targets and records time.
 
-Bluetooth needs Chrome or Edge on Windows, macOS, ChromeOS or Android. See the [tested equipment](docs-site/src/content/docs/reference/supported-equipment.md).
+Bluetooth needs Chrome or Edge on Windows, macOS, ChromeOS or Android. See the [tested equipment](https://selstam.github.io/coregrind/reference/supported-equipment/).
 
 ## Screenshots
 
@@ -39,18 +41,18 @@ Bluetooth needs Chrome or Edge on Windows, macOS, ChromeOS or Android. See the [
 
 You need a Linux host with Docker Compose, a domain with HTTPS through a reverse proxy, and an SMTP account. The container images are published on GitHub, so there is nothing to build.
 
-1. Check the [requirements](docs-site/src/content/docs/self-hosting/requirements.md).
-2. Follow the [installation guide](docs-site/src/content/docs/self-hosting/installation.md).
-3. Read about [updates and backups](docs-site/src/content/docs/self-hosting/updates-and-backups.md).
+1. Check the [requirements](https://selstam.github.io/coregrind/self-hosting/requirements/).
+2. Follow the [installation guide](https://selstam.github.io/coregrind/self-hosting/installation/).
+3. Read about [updates and backups](https://selstam.github.io/coregrind/self-hosting/updates-and-backups/).
 
-A new instance has no workouts of its own. It fetches workouts and training plans from the CoreGrind Hub and sends an instance ID and its version with each request. Usage metrics are off unless an administrator turns them on. See [what is sent](docs-site/src/content/docs/self-hosting/configuration.md#instance-id-and-usage-metrics).
+A new instance has no workouts of its own. It fetches workouts and training plans from the CoreGrind Hub and sends an instance ID and its version with each request. Usage metrics are off unless an administrator turns them on. See [what is sent](https://selstam.github.io/coregrind/self-hosting/configuration/#instance-id-and-usage-metrics).
 
 ## Documentation
 
 | For | Start here |
 | --- | --- |
-| Riders | [Your first ride](docs-site/src/content/docs/getting-started/first-ride.md), [connecting sensors](docs-site/src/content/docs/riding/connecting-sensors.md), [training plans](docs-site/src/content/docs/riding/training-plans.md) |
-| Server owners | [Configuration](docs-site/src/content/docs/self-hosting/configuration.md), [email](docs-site/src/content/docs/self-hosting/email.md), [users and invitations](docs-site/src/content/docs/self-hosting/users-and-invitations.md), [Strava](docs-site/src/content/docs/self-hosting/strava.md) |
+| Riders | [Your first ride](https://selstam.github.io/coregrind/getting-started/first-ride/), [connecting sensors](https://selstam.github.io/coregrind/riding/connecting-sensors/), [training plans](https://selstam.github.io/coregrind/riding/training-plans/) |
+| Server owners | [Configuration](https://selstam.github.io/coregrind/self-hosting/configuration/), [email](https://selstam.github.io/coregrind/self-hosting/email/), [users and invitations](https://selstam.github.io/coregrind/self-hosting/users-and-invitations/), [Strava](https://selstam.github.io/coregrind/self-hosting/strava/) |
 | Everyone | [Changelog](CHANGELOG.md) |
 
 ## Technology
