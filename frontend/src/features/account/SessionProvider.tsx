@@ -19,6 +19,7 @@ import { themeStore } from '../../app/theme/bootstrap'
 import { activitySync } from '../training/activitySync'
 import { deviceManager } from '../devices/deviceManager'
 import { trackLastActive } from './lastActive'
+import { Button } from '../../components/Button'
 
 const sessionKey = ['session'] as const
 type SessionNotice = 'password-changed' | 'email-changed'
@@ -155,9 +156,9 @@ export function RequireSession({ children }: { children: ReactNode }) {
             {error?.message ?? 'Checking your account with the server.'}
           </p>
           {error && (
-            <button className="primary-button" onClick={retry}>
+            <Button variant="primary" onClick={retry}>
               Try again
-            </button>
+            </Button>
           )}
         </section>
       </main>

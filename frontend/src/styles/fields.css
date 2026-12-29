@@ -1,0 +1,48 @@
+/* The look of every text field, list and text area. Feature stylesheets may place fields and set their width. */
+:where(
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='file']
+  ),
+  select,
+  textarea
+) {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 44px;
+  padding: var(--cg-space-8) var(--cg-space-12);
+  border: 1px solid var(--cg-border-strong);
+  border-radius: var(--cg-radius-control);
+  background: var(--cg-surface-background);
+  color: var(--cg-text-primary);
+  font: inherit;
+  font-size: var(--cg-font-size-body);
+  font-weight: 400;
+}
+:where(textarea) {
+  min-height: 96px;
+  resize: vertical;
+}
+:where(
+  input:not(
+    [type='checkbox'],
+    [type='radio'],
+    [type='range'],
+    [type='file']
+  ),
+  select,
+  textarea
+):focus-visible {
+  outline: 2px solid var(--cg-focus-ring);
+  outline-offset: 2px;
+}
+:is(input, textarea)::placeholder {
+  color: var(--cg-text-secondary);
+  opacity: 1;
+}
+:is(input, select, textarea):disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

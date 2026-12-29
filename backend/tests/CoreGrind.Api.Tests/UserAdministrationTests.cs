@@ -127,6 +127,9 @@ public sealed class UserAdministrationTests(AccountDatabase database) : IClassFi
         Assert.Empty(literal.GetProperty("users").EnumerateArray());
         var firstPage = await admin.GetFromJsonAsync<JsonElement>(AccountPath + "users?search=PAGE-RIDER");
         var secondPage = await admin.GetFromJsonAsync<JsonElement>(AccountPath + "users?search=PAGE-RIDER&page=2");
+        var sortedPage = await admin.GetFromJsonAsync<JsonElement>(AccountPath + "users?search=PAGE-RIDER&sort=emailDesc");
+        var workoutAsc = await admin.GetFromJsonAsync<JsonElement>(AccountPath + "users?sort=workoutAsc");
+        var workoutDesc = await admin.GetFromJsonAsync<JsonElement>(AccountPath + "users?sort=workoutDesc");
         Assert.Equal(25, firstPage.GetProperty("users").GetArrayLength());
         Assert.True(firstPage.GetProperty("hasNextPage").GetBoolean());
         Assert.Equal(28, firstPage.GetProperty("totalCount").GetInt32());
@@ -137,6 +140,12 @@ public sealed class UserAdministrationTests(AccountDatabase database) : IClassFi
         Assert.Equal(JsonValueKind.Null, remaining.GetProperty("lastWorkout").ValueKind);
         Assert.Equal(JsonValueKind.Null, remaining.GetProperty("avatarUrl").ValueKind);
         Assert.False(secondPage.GetProperty("hasNextPage").GetBoolean());
+        Assert.EndsWith("page-rider-26@example.invalid", sortedPage.GetProperty("users")[0].GetProperty("email").GetString());
+        Assert.Equal(id, workoutAsc.GetProperty("users")[0].GetProperty("id").GetString());
+        Assert.Equal(id, workoutDesc.GetProperty("users")[0].GetProperty("id").GetString());
+        Assert.Equal(JsonValueKind.Null, workoutAsc.GetProperty("users")[1].GetProperty("lastWorkout").ValueKind);
+        using var invalidSort = await admin.GetAsync(AccountPath + "users?sort=unsafe");
+        Assert.Equal(HttpStatusCode.BadRequest, invalidSort.StatusCode);
 
         using var duplicate = await EmailTests.Post(admin, path, Edit(AdminEmail.ToUpperInvariant()));
         Assert.Equal(HttpStatusCode.Conflict, duplicate.StatusCode);
@@ -212,7 +221,13 @@ public sealed class LastSignInMigrationTests(AccountDatabase database) : IClassF
         var noHistory = new AccountUser();
         var latest = new DateTimeOffset(2026, 12, 1, 15, 0, 0, TimeSpan.Zero);
         var foreground = latest.AddHours(1);
-        db.Users.AddRange(account, noHistory);
+        // The current user model has columns that this older schema does not.
+        foreach (var id in new[] { account.Id, noHistory.Id })
+            await db.Database.ExecuteSqlInterpolatedAsync($"""
+                INSERT INTO "AspNetUsers" ("Id", "EmailConfirmed", "PhoneNumberConfirmed", "TwoFactorEnabled",
+                    "LockoutEnabled", "AccessFailedCount")
+                VALUES ({id}, false, false, false, false, 0)
+                """);
         db.AccountSignIns.AddRange(
             new AccountSignIn(Guid.NewGuid(), account.Id, latest.AddDays(-1), "login", null, null, null, null),
             new AccountSignIn(Guid.NewGuid(), account.Id, latest, "login", null, null, null, null));

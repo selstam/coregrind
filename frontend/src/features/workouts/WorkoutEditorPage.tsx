@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-  Link,
+
   useBlocker,
   useLocation,
   useNavigate,
@@ -51,11 +51,19 @@ import {
 import { calendarKey } from '../../api/calendar'
 import { useProfile } from '../profile/ProfileProvider'
 import { useSession } from '../account/SessionProvider'
-import { loadDraft, removeDraft, storeDraft, type WorkoutDraft } from './drafts'
-import { Issues, Modal, Status, StudioHeading } from './StudioShared'
+import type { WorkoutDraft } from './drafts'
+import { DraftSlot } from './draftSlot'
+import { RecoverDraftDialog } from './RecoverDraftDialog'
+import { EditorHeader, Issues } from './StudioShared'
+import { Dialog } from '../../components/Dialog'
 import { StepEditor } from './StepEditor'
 import { MiniProfile, WorkoutProfile, WorkoutStats } from './WorkoutProfile'
 import { workoutFocusLabels, type WorkoutFocus } from './workoutFocus'
+import { Button } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
+import { ChevronDown, Plus, Redo2, Undo2 } from 'lucide-react'
+import { ActionMenu } from '../../components/ActionMenu'
+import { Icon } from '../../components/Icon'
 
 export function WorkoutEditorPage({
   kind = 'workout',
@@ -74,12 +82,18 @@ export function WorkoutEditorPage({
   })
   if (id && (!query.data || query.error))
     return (
-      <Status
-        error={query.error}
-        retry={() => {
-          void query.refetch()
-        }}
-      />
+      <>
+        <EditorHeader title="Edit workout" kind={kind} />
+        {query.error ? (
+          <StateMessage
+            kind="error"
+            error={query.error}
+            onRetry={() => void query.refetch()}
+          />
+        ) : (
+          <StateMessage kind="loading" message="Loading workout…" />
+        )}
+      </>
     )
   const incoming = location.state as {
     document?: WorkoutDocument
@@ -123,6 +137,7 @@ function Editor({
     client = useQueryClient()
   const owner = session!.id,
     draftKey = item?.id ?? `new-${initial.documentType}`
+  const draftSlot = useMemo(() => new DraftSlot(owner, draftKey), [owner, draftKey])
   const [importFileHash, setImportFileHash] = useState(
     importReport?.importFileHash,
   )
@@ -205,17 +220,17 @@ function Editor({
   useEffect(() => {
     alive.current = true
     let active = true
-    void loadDraft(owner, draftKey)
+    void draftSlot
+      .find(
+        (draft) =>
+          JSON.stringify(draft.document) !== JSON.stringify(initial) ||
+          (draft.trainingFocus !== undefined && draft.trainingFocus !== initialFocus) ||
+          draft.baseRevision !== (item?.revision ?? 0) ||
+          draft.importFileHash !== importReport?.importFileHash,
+      )
       .then((draft) => {
         if (!active) return
-        if (
-          draft &&
-          (JSON.stringify(draft.document) !== JSON.stringify(initial) ||
-            (draft.trainingFocus !== undefined && draft.trainingFocus !== initialFocus) ||
-            draft.baseRevision !== (item?.revision ?? 0) ||
-            draft.importFileHash !== importReport?.importFileHash)
-        )
-          setRecovery(draft)
+        if (draft) setRecovery(draft)
         setReady(true)
       })
       .catch((e) => {
@@ -229,11 +244,11 @@ function Editor({
       alive.current = false
       if (checkpoint.current) clearTimeout(checkpoint.current)
     }
-  }, [owner, draftKey])
+  }, [draftSlot])
   useEffect(() => {
     if (!ready || recovery || !dirty || saving) return
     checkpoint.current = setTimeout(() => {
-      void storeDraft(owner, draftKey, doc, revision, importFileHash, trainingFocus)
+      void draftSlot.store(doc, revision, importFileHash, trainingFocus)
         .then(() => {
           if (alive.current) setStorageError('')
         })
@@ -249,8 +264,7 @@ function Editor({
     recovery,
     dirty,
     saving,
-    owner,
-    draftKey,
+    draftSlot,
     doc,
     revision,
     importFileHash,
@@ -266,6 +280,8 @@ function Editor({
     return () => window.removeEventListener('beforeunload', unload)
   }, [dirty])
   const change = (next: WorkoutDocument) => {
+    // Saving an interval without changing it is not an edit.
+    if (JSON.stringify(next) !== JSON.stringify(doc)) draftSlot.edited()
     setHistory((h) => changeHistory(h, next))
     setNotice('')
     setError('')
@@ -408,7 +424,7 @@ function Editor({
             : { ...h, present: saved.document },
         )
         try {
-          await removeDraft(owner, draftKey)
+          await draftSlot.clear()
         } catch (e) {
           setStorageError(`Saved on the server. ${(e as Error).message}`)
         }
@@ -466,8 +482,8 @@ function Editor({
     if (busy.current) return
     try {
       if (checkpoint.current) clearTimeout(checkpoint.current)
-      if (discard) await removeDraft(owner, draftKey)
-      else await storeDraft(owner, draftKey, doc, revision, importFileHash, trainingFocus)
+      if (discard) await draftSlot.clear()
+      else await draftSlot.store(doc, revision, importFileHash, trainingFocus)
       bypass.current = true
       if (blocker.state === 'blocked') blocker.proceed()
     } catch (e) {
@@ -505,14 +521,7 @@ function Editor({
     : `Create ${doc.documentType}`
   return (
     <>
-      <StudioHeading title={title}>
-        <Link
-          className="secondary-button"
-          to={doc.documentType === 'block' ? '/library/blocks' : '/library'}
-        >
-          Close
-        </Link>
-      </StudioHeading>
+      <EditorHeader title={title} kind={doc.documentType} />
       {importReport && (
         <section className="studio-panel" aria-label="Import review">
           <h2>Review imported {doc.documentType}</h2>
@@ -562,26 +571,31 @@ function Editor({
       >
         <div className="studio-heading studio-editor-toolbar">
           <div className="studio-actions">
-            <button
+            <Button
+              variant="secondary"
               onClick={undo}
               disabled={!history.past.length}
               aria-label="Undo last edit"
             >
-              ↶ Undo
-            </button>
-            <button
+              <Icon icon={Undo2} />
+              Undo
+            </Button>
+            <Button
+              variant="secondary"
               onClick={redo}
               disabled={!history.future.length}
               aria-label="Redo last edit"
             >
-              ↷ Redo
-            </button>
+              <Icon icon={Redo2} />
+              Redo
+            </Button>
             <span className="studio-muted">
               {dirty ? 'Unsaved changes' : recordId ? 'Saved' : 'New draft'}
             </span>
           </div>
           <div className="studio-actions">
-            <button
+            <Button
+              variant="secondary"
               onClick={() => {
                 try {
                   downloadNative(doc, nativeText(doc))
@@ -591,22 +605,23 @@ function Editor({
               }}
             >
               Export native
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               onClick={() => {
                 void saveAs()
               }}
             >
               Save as
-            </button>
-            <button
-              className="primary-button"
+            </Button>
+            <Button
+              variant="primary"
               onClick={() => {
                 void save()
               }}
             >
               {saving ? 'Saving…' : `Save ${doc.documentType}`}
-            </button>
+            </Button>
           </div>
         </div>
         <div className={doc.documentType === 'workout'
@@ -647,6 +662,7 @@ function Editor({
             <label>
               Training focus
               <select value={trainingFocus ?? ''} onChange={(event) => {
+                draftSlot.edited()
                 setTrainingFocus((event.target.value || null) as WorkoutFocus | null)
                 setNotice('')
                 setError('')
@@ -660,7 +676,10 @@ function Editor({
           )}
         </div>
         <details className="studio-description">
-          <summary>Description</summary>
+          <summary>
+            Description
+            <Icon icon={ChevronDown} className="expand-icon" />
+          </summary>
           <label>
             Description
             <textarea
@@ -681,22 +700,23 @@ function Editor({
           <h2>Intervals</h2>
           <div className="studio-actions">
             {doc.documentType === 'workout' && (
-              <button
-                className="secondary-button"
+              <Button
+                variant="secondary"
                 onClick={() => setSelection(selection ? null : [])}
               >
                 {selection ? 'Cancel selection' : 'Select'}
-              </button>
+              </Button>
             )}
-            <button
-              className="primary-button"
+            <Button
+              variant="primary"
               onClick={() => {
                 setInsertionDefinition(undefined)
                 setPicking(true)
               }}
             >
-              + Add interval
-            </button>
+              <Icon icon={Plus} />
+              Add interval
+            </Button>
           </div>
         </div>
         {!hasContent(doc) && (
@@ -752,8 +772,9 @@ function Editor({
         {selection && (
           <div className="studio-selection-bar">
             <span>{selection.length} selected</span>
-            <button
-              className="primary-button"
+            <Button variant="secondary" onClick={() => setSelection(null)}>Cancel</Button>
+            <Button
+              variant="primary"
               onClick={() => {
                 try {
                   const next = groupIntervals(doc, selection)
@@ -772,18 +793,17 @@ function Editor({
               }}
             >
               Create block
-            </button>
-            <button onClick={() => setSelection(null)}>Cancel</button>
+            </Button>
           </div>
         )}
-        <button
-          className="secondary-button"
+        <Button
+          variant="secondary"
           onClick={() => setShowIssues((v) => !v)}
         >
           {showIssues ? 'Hide' : 'Review'} validation (
           {issues.filter((i) => i.severity === 'error').length} errors,{' '}
           {issues.filter((i) => i.severity === 'warning').length} warnings)
-        </button>
+        </Button>
         {showIssues && <Issues issues={issues} />}
       </fieldset>
       {editing && (
@@ -799,196 +819,191 @@ function Editor({
         />
       )}
       {picking && (
-        <Modal title="Add to workout" onCancel={() => setPicking(false)}>
-          <div className="studio-presets">
-            {[
-              'Steady',
-              'Ramp',
-              'Free ride',
-              'Warm-up',
-              'Recovery',
-              'Cool-down',
-              'Sprint',
-            ].map((name) => (
-              <button
-                key={name}
-                onClick={() => {
-                  setPicking(false)
-                  setEditing({ initial: newInterval(name), adding: true })
-                }}
-              >
-                <strong>{name}</strong>
-                <span>{formatDuration(newInterval(name).durationSeconds)}</span>
-              </button>
-            ))}
-          </div>
-          {doc.documentType === 'workout' && (
-            <div className="studio-modal-stack">
-              <button className="secondary-button" onClick={addBlock}>
-                + Create empty block
-              </button>
-              {doc.blockDefinitions.map((b) => (
+        <Dialog title="Add to workout" size="medium" onClose={() => setPicking(false)}>
+          <div className="workout-studio">
+            <div className="studio-presets">
+              {[
+                'Steady',
+                'Ramp',
+                'Free ride',
+                'Warm-up',
+                'Recovery',
+                'Cool-down',
+                'Sprint',
+              ].map((name) => (
                 <button
-                  key={b.id}
-                  className="secondary-button"
+                  key={name}
                   onClick={() => {
-                    change(
-                      insertStep(
-                        doc,
-                        {
-                          id: newId(),
-                          type: 'block',
-                          blockRef: b.id,
-                          repeatCount: 1,
-                        },
-                        doc.sequence.find(
-                          (s) =>
-                            s.id === selected ||
-                            definitionOf(doc, s)?.intervals.some(
-                              (i) => i.id === selected,
-                            ),
-                        )?.id,
-                      ),
-                    )
+                    setPicking(false)
+                    setEditing({ initial: newInterval(name), adding: true })
+                  }}
+                >
+                  <strong>{name}</strong>
+                  <span>{formatDuration(newInterval(name).durationSeconds)}</span>
+                </button>
+              ))}
+            </div>
+            {doc.documentType === 'workout' && (
+              <div className="studio-modal-stack">
+                <Button variant="secondary" onClick={addBlock}>
+                  <Icon icon={Plus} />
+                  Create empty block
+                </Button>
+                {doc.blockDefinitions.map((b) => (
+                  <Button
+                    key={b.id}
+                    variant="secondary"
+                    onClick={() => {
+                      change(
+                        insertStep(
+                          doc,
+                          {
+                            id: newId(),
+                            type: 'block',
+                            blockRef: b.id,
+                            repeatCount: 1,
+                          },
+                          doc.sequence.find(
+                            (s) =>
+                              s.id === selected ||
+                              definitionOf(doc, s)?.intervals.some(
+                                (i) => i.id === selected,
+                              ),
+                          )?.id,
+                        ),
+                      )
+                      setPicking(false)
+                    }}
+                  >
+                    Insert linked {b.name}
+                  </Button>
+                ))}
+                <Button
+                  variant="secondary"
+                  onClick={() => {
+                    setSavedBlocks(true)
                     setPicking(false)
                   }}
                 >
-                  Insert linked {b.name}
-                </button>
-              ))}
-              <button
-                className="secondary-button"
-                onClick={() => {
-                  setSavedBlocks(true)
-                  setPicking(false)
-                }}
-              >
-                Insert from block library
-              </button>
-            </div>
-          )}
-        </Modal>
+                  Insert from block library
+                </Button>
+              </div>
+            )}
+          </div>
+        </Dialog>
       )}
       {savedBlocks && (
-        <Modal
+        <Dialog
           title="Insert saved block"
-          onCancel={() => setSavedBlocks(false)}
+          size="medium"
+          onClose={() => setSavedBlocks(false)}
         >
-          {blockQuery.error || !blockQuery.data ? (
-            <Status
-              error={blockQuery.error}
-              retry={() => {
-                void blockQuery.refetch()
-              }}
-            />
-          ) : (
-            <>
-              <p className="studio-muted">
-                Inserted blocks are independent snapshots. Later library changes
-                will not change this workout.
-              </p>
-              {blockQuery.data.items.map((b) => (
-                <button
-                  className="studio-block-choice"
-                  key={b.id}
-                  onClick={() => {
-                    change(
-                      insertBlock(
-                        doc,
-                        b.document,
-                        doc.sequence.find(
-                          (s) =>
-                            s.id === selected ||
-                            definitionOf(doc, s)?.intervals.some(
-                              (i) => i.id === selected,
-                            ),
-                        )?.id,
-                      ),
-                    )
-                    setSavedBlocks(false)
-                  }}
-                >
-                  <MiniProfile document={b.document} ftp={ftp} />
-                  <span>{b.name}</span>
-                </button>
-              ))}
-              {blockQuery.data.total === 0 && <p>No saved blocks yet.</p>}
-              <div className="studio-actions">
-                <button
-                  disabled={blockPage === 0}
-                  onClick={() => setBlockPage((v) => Math.max(0, v - 20))}
-                >
-                  Previous
-                </button>
-                <button
-                  disabled={blockPage + 20 >= blockQuery.data.total}
-                  onClick={() => setBlockPage((v) => v + 20)}
-                >
-                  Next
-                </button>
-              </div>
-            </>
-          )}
-        </Modal>
+          <div className="workout-studio">
+            {blockQuery.error ? (
+              <StateMessage
+                kind="error"
+                inset
+                error={blockQuery.error}
+                onRetry={() => void blockQuery.refetch()}
+              />
+            ) : !blockQuery.data ? (
+              <StateMessage kind="loading" inset message="Loading saved blocks…" />
+            ) : (
+              <>
+                <p className="studio-muted">
+                  Inserted blocks are independent snapshots. Later library changes
+                  will not change this workout.
+                </p>
+                {blockQuery.data.items.map((b) => (
+                  <button
+                    className="studio-block-choice"
+                    key={b.id}
+                    onClick={() => {
+                      change(
+                        insertBlock(
+                          doc,
+                          b.document,
+                          doc.sequence.find(
+                            (s) =>
+                              s.id === selected ||
+                              definitionOf(doc, s)?.intervals.some(
+                                (i) => i.id === selected,
+                              ),
+                          )?.id,
+                        ),
+                      )
+                      setSavedBlocks(false)
+                    }}
+                  >
+                    <MiniProfile document={b.document} ftp={ftp} />
+                    <span>{b.name}</span>
+                  </button>
+                ))}
+                {blockQuery.data.total === 0 && (
+                  <StateMessage
+                    kind="empty"
+                    inset
+                    headingLevel={3}
+                    title="No saved blocks yet"
+                    message="Blocks you save in the block library appear here."
+                  />
+                )}
+                {(blockPage > 0 || blockQuery.data.total > 20) && (
+                  <div className="studio-actions">
+                    <Button
+                      variant="secondary"
+                      disabled={blockPage === 0}
+                      onClick={() => setBlockPage((v) => Math.max(0, v - 20))}
+                    >
+                      Previous
+                    </Button>
+                    <Button
+                      variant="secondary"
+                      disabled={blockPage + 20 >= blockQuery.data.total}
+                      onClick={() => setBlockPage((v) => v + 20)}
+                    >
+                      Next
+                    </Button>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </Dialog>
       )}
       {recovery && (
-        <Modal
-          title="Recover unsaved draft?"
-          onCancel={() => {
-            void removeDraft(owner, draftKey)
+        <RecoverDraftDialog
+          updatedAtUtc={recovery.updatedAtUtc}
+          serverChanged={!!item && recovery.baseRevision !== item.revision}
+          onClose={() => setRecovery(null)}
+          onDiscard={() => {
+            void draftSlot
+              .discard()
               .then(() => setRecovery(null))
               .catch((e) => setStorageError((e as Error).message))
           }}
-        >
-          <p>
-            A draft from {new Date(recovery.updatedAtUtc).toLocaleString()} is
-            available for this account.
-          </p>
-          {item && recovery.baseRevision !== item.revision && (
-            <p className="studio-error">
-              The server item has changed since this draft. Recovery keeps its
-              original revision to prevent overwriting newer work. You can Save
-              as a new item.
-            </p>
-          )}
-          <div className="studio-actions">
-            <button
-              className="primary-button"
-              onClick={() => {
-                setHistory({ past: [], present: recovery.document, future: [] })
-                setRevision(recovery.baseRevision)
-                setTrainingFocus(recovery.trainingFocus === undefined ? initialFocus : recovery.trainingFocus)
-                setImportFileHash(
-                  recordId ? undefined : recovery.importFileHash,
-                )
-                setRecovery(null)
-              }}
-            >
-              Recover draft
-            </button>
-            <button
-              className="secondary-button"
-              onClick={() => {
-                void removeDraft(owner, draftKey)
-                  .then(() => setRecovery(null))
-                  .catch((e) => setStorageError((e as Error).message))
-              }}
-            >
-              Discard draft
-            </button>
-          </div>
-        </Modal>
+          onRecover={() => {
+            draftSlot.recovered()
+            setHistory({ past: [], present: recovery.document, future: [] })
+            setRevision(recovery.baseRevision)
+            setTrainingFocus(recovery.trainingFocus === undefined ? initialFocus : recovery.trainingFocus)
+            setImportFileHash(recordId ? undefined : recovery.importFileHash)
+            setRecovery(null)
+          }}
+        />
       )}
       {nameDialog && (
-        <Modal
+        <Dialog
           title={
             nameDialog.mode === 'copy' ? 'Save as' : 'Save to block library'
           }
-          onCancel={() => {
+          size="medium"
+          onClose={() => {
             if (!saving) setNameDialog(null)
           }}
         >
           <form
+            className="dialog-form"
             onSubmit={(e) => {
               e.preventDefault()
               void persist({
@@ -1012,7 +1027,6 @@ function Editor({
                 onChange={(e) =>
                   setNameDialog((v) => v && { ...v, name: e.target.value })
                 }
-                autoFocus
               />
             </label>
             {error && (
@@ -1020,71 +1034,79 @@ function Editor({
                 {error}
               </p>
             )}
-            <div className="studio-actions">
-              <button
+            <div className="button-row">
+              <Button
                 type="button"
-                className="secondary-button"
+                variant="secondary"
                 disabled={saving}
                 onClick={() => setNameDialog(null)}
               >
                 Cancel
-              </button>
-              <button
-                className="primary-button"
+              </Button>
+              <Button
+                variant="primary"
                 disabled={saving}
                 type="submit"
               >
                 {saving ? 'Saving…' : 'Save'}
-              </button>
+              </Button>
             </div>
           </form>
-        </Modal>
+        </Dialog>
       )}
       {blocker.state === 'blocked' && (
-        <Modal
+        <Dialog
           title="Unsaved workout changes"
-          onCancel={() => {
+          size="small"
+          onClose={() => {
             if (!saving) blocker.reset()
           }}
         >
-          <p>Choose what to do with your edits before leaving.</p>
+          <p>
+            {draftSlot.keepsEarlierDraft
+              ? 'Choose what to do with this workout before leaving. Your earlier draft is kept.'
+              : 'Choose what to do with your edits before leaving.'}
+          </p>
           {(error || storageError) && (
             <p role="alert" className="studio-error">
               {error || storageError}
             </p>
           )}
           <div className="studio-modal-stack">
-            <button
-              className="primary-button"
+            <Button
+              variant="primary"
               disabled={saving}
               onClick={() => {
                 void save(true)
               }}
             >
               Save and close
-            </button>
-            <button
-              disabled={saving}
-              onClick={() => {
-                void flushAndLeave(false)
-              }}
-            >
-              Keep draft and close
-            </button>
-            <button
-              className="studio-danger"
+            </Button>
+            {!draftSlot.keepsEarlierDraft && (
+              <Button
+                variant="secondary"
+                disabled={saving}
+                onClick={() => {
+                  void flushAndLeave(false)
+                }}
+              >
+                Keep draft and close
+              </Button>
+            )}
+            <Button
+              variant="danger"
               disabled={saving}
               onClick={() => {
                 void flushAndLeave(true)
               }}
             >
               Discard changes
-            </button>
-            <button disabled={saving} onClick={() => blocker.reset()}>
+            </Button>
+            <Button variant="secondary" disabled={saving} onClick={() => blocker.reset()}>
               Continue editing
-            </button>
+            </Button>
           </div>
-        </Modal>
+        </Dialog>
       )}
     </>
   )
@@ -1140,6 +1162,8 @@ function StepRow({
   const isRecovery = document.sequence.some(
     (i) => i.recoveryBetweenRepetitions?.id === s.id,
   )
+  /** The definition row of a block document stands for the whole document, so it can't be moved or deleted. */
+  const blockDefinition = document.documentType === 'block' && !!definition
   const callbacks = {
     selected,
     selection: null,
@@ -1199,91 +1223,61 @@ function StepRow({
         </button>
         {definition && (
           <button
-            className="secondary-button"
+            className="icon-button"
             aria-label={`${expanded ? 'Collapse' : 'Expand'} ${name}`}
             aria-expanded={expanded}
             onClick={() => setExpanded((v) => !v)}
           >
-            {expanded ? '⌃' : '⌄'}
+            <Icon icon={ChevronDown} className="expand-icon" />
           </button>
         )}
-        <details
-          className="interval-menu"
-          onClick={(e) => {
-            if ((e.target as HTMLElement).closest('button')) {
-              e.currentTarget.open = false
-              e.currentTarget.querySelector('summary')?.focus()
-            }
-          }}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') {
-              e.preventDefault()
-              e.stopPropagation()
-              e.currentTarget.open = false
-              e.currentTarget.querySelector('summary')?.focus()
-            }
-          }}
-        >
-          <summary aria-label={`Actions for ${name}`}>⋮</summary>
-          <div>
-            <button onClick={() => onEdit(s)}>Edit</button>
-            {!isRecovery &&
-              !(document.documentType === 'block' && definition) && (
-                <>
-                  <button
-                    onClick={() => onChange(() => moveStep(document, s.id, -1))}
-                  >
-                    Move up
-                  </button>
-                  <button
-                    onClick={() => onChange(() => moveStep(document, s.id, 1))}
-                  >
-                    Move down
-                  </button>
-                </>
-              )}
-            {!isRecovery &&
-              (!definition || document.documentType !== 'block') && (
-                <button
-                  onClick={() => onChange(() => duplicateStep(document, s.id))}
-                >
-                  Duplicate independently
-                </button>
-              )}
-            {definition && document.documentType === 'workout' && (
-              <>
-                <button
-                  onClick={() =>
-                    onChange(() => duplicateStep(document, s.id, true))
-                  }
-                >
-                  Insert linked copy
-                </button>
-                <button
-                  onClick={() =>
-                    onChange(() => makeIndependent(document, s.id))
-                  }
-                >
-                  Make independent
-                </button>
-                <button onClick={() => onChange(() => ungroup(document, s.id))}>
-                  Ungroup
-                </button>
-                <button onClick={() => onSaveBlock(s.id)}>
-                  Save to block library
-                </button>
-              </>
-            )}
-            {!(document.documentType === 'block' && definition) && (
-              <button
-                className="studio-danger"
-                onClick={() => onChange(() => removeStep(document, s.id))}
-              >
-                Delete {definition ? 'instance' : 'interval'}
-              </button>
-            )}
-          </div>
-        </details>
+        <ActionMenu
+          label={`Actions for ${name}`}
+          items={[
+            { label: 'Edit', onSelect: () => onEdit(s) },
+            ...(!isRecovery && !blockDefinition
+              ? [
+                  {
+                    label: 'Move up',
+                    onSelect: () => onChange(() => moveStep(document, s.id, -1)),
+                  },
+                  {
+                    label: 'Move down',
+                    onSelect: () => onChange(() => moveStep(document, s.id, 1)),
+                  },
+                  {
+                    label: 'Duplicate independently',
+                    onSelect: () => onChange(() => duplicateStep(document, s.id)),
+                  },
+                ]
+              : []),
+            ...(definition && document.documentType === 'workout'
+              ? [
+                  {
+                    label: 'Insert linked copy',
+                    onSelect: () => onChange(() => duplicateStep(document, s.id, true)),
+                  },
+                  {
+                    label: 'Make independent',
+                    onSelect: () => onChange(() => makeIndependent(document, s.id)),
+                  },
+                  {
+                    label: 'Ungroup',
+                    onSelect: () => onChange(() => ungroup(document, s.id)),
+                  },
+                  {
+                    label: 'Save to block library',
+                    onSelect: () => onSaveBlock(s.id),
+                  },
+                ]
+              : []),
+            !blockDefinition && {
+              label: `Delete ${definition ? 'instance' : 'interval'}`,
+              danger: true,
+              onSelect: () => onChange(() => removeStep(document, s.id)),
+            },
+          ]}
+        />
       </div>
       {definition && expanded && (
         <div className="block-children">
@@ -1296,12 +1290,13 @@ function StepRow({
               child
             />
           ))}
-          <button
-            className="secondary-button"
+          <Button
+            variant="secondary"
             onClick={() => onAddChild(definition.intervals.at(-1)?.id ?? s.id)}
           >
-            + Add interval to block
-          </button>
+            <Icon icon={Plus} />
+            Add interval to block
+          </Button>
           {s.recoveryBetweenRepetitions && (
             <section className="recovery-row">
               <p className="studio-muted">

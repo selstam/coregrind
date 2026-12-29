@@ -6,7 +6,7 @@ import {
   type CSSProperties,
 } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import {
   formatDuration,
   formatTarget,
@@ -49,6 +49,7 @@ import {
   weekNotes,
 } from './planPrint'
 import { scheduleName } from '../calendar/scheduleName'
+import { Button, ButtonLink } from '../../components/Button'
 import './planPrint.css'
 
 const longDate = {
@@ -126,19 +127,19 @@ export function PlanPrintPage() {
       <div className="plan-print__toolbar" aria-label="Print options">
         {plan && (
           <>
-            <button
+            <Button
               type="button"
-              className="primary-button"
+              variant="primary"
               onClick={() => window.print()}
             >
               Print / Save as PDF
-            </button>
-            <Link
-              className="secondary-button"
+            </Button>
+            <ButtonLink
+              variant="secondary"
               to={`/plans/${encodeURIComponent(id)}/${revision}`}
             >
               Back to plan
-            </Link>
+            </ButtonLink>
             <label>
               <input
                 type="checkbox"
@@ -185,9 +186,9 @@ export function PlanPrintPage() {
       {errorMessage && (
         <section className="plan-print__message" role="alert">
           <p>{errorMessage}</p>
-          <Link className="secondary-button" to="/plans">
+          <ButtonLink variant="secondary" to="/plans">
             Back to plans
-          </Link>
+          </ButtonLink>
         </section>
       )}
       {plan && (

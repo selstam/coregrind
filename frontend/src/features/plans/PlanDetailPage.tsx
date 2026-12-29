@@ -2,15 +2,14 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import type { WorkoutDocument } from '@coregrind/workout-core'
-import { PageBreadcrumb } from '../../components/PageBreadcrumb'
+import { PageHeader } from '../../components/PageHeader'
 import {
   activePlanKey, calendarKey, fetchActivePlan, fetchPlanDetail, planDetailKey, startPlan, type ActivePlan,
   type PlanDetail, type PlanDetailSession, type PlanDetailWeek,
 } from '../../api/calendar'
 import { useSession } from '../account/SessionProvider'
 import { useProfile } from '../profile/ProfileProvider'
-import { BikeIcon, ClockIcon } from './PlanIcons'
-import { CalendarDialog } from '../calendar/CalendarDialogs'
+import { Dialog } from '../../components/Dialog'
 import { addCalendarDays, calendarToday, displayDate, isCalendarMonday } from '../calendar/calendarDates'
 import { MiniProfile } from '../workouts/WorkoutProfile'
 import { workoutFocusLabel } from '../workouts/workoutFocus'
@@ -20,10 +19,15 @@ import {
 import './plans.css'
 import { scheduleName } from '../calendar/scheduleName'
 import { hubWorkoutPath } from '../calendar/workoutLink'
+import { Button, ButtonLink } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
+import { ChevronDown, Clock, Play, Sofa } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 export function PlanDetailPage() {
   const { id = '', version = '' } = useParams()
   const revision = Number(version)
+  const validVersion = Number.isInteger(revision) && revision > 0
   const owner = useSession().session!.id
   const { profile } = useProfile()
   const today = calendarToday(profile.values.timeZone)
@@ -31,39 +35,38 @@ export function PlanDetailPage() {
   const detail = useQuery({
     queryKey: planDetailKey(id, revision),
     queryFn: ({ signal }) => fetchPlanDetail(id, revision, signal),
-    enabled: Number.isInteger(revision) && revision > 0,
+    enabled: validVersion,
   })
   const active = useQuery({ queryKey: activePlanKey(owner, today), queryFn: ({ signal }) => fetchActivePlan(today, signal) })
   const plan = detail.data
 
   return (
     <section className="page plans-page plan-detail" aria-labelledby="plan-title">
-      <header>
-        <PageBreadcrumb parent={{ label: 'Plans', to: '/plans' }} current={plan?.name ?? 'Training plan'} />
-      </header>
-      {detail.isPending && <p role="status">Loading the plan…</p>}
-      {detail.error && (
-        <div role="alert">
-          <p>{detail.error.message}</p>
-          <Link className="secondary-button" to="/plans">Back to plans</Link>
-        </div>
+      <PageHeader title={plan?.name ?? 'Training plan'} titleId="plan-title"
+        parent={{ label: 'Plans', to: '/plans' }}
+        subtitle={plan && (
+          <>
+            {plan.description && <p>{plan.description}</p>}
+            <p className="plan-detail__attribution">
+              By {plan.author} · <a href={planLicenseUrl} target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
+            </p>
+          </>
+        )}
+        actions={plan && (
+          <>
+            <PlanAction plan={plan} active={active.data ?? null} activeLoading={active.isPending}
+              onStart={() => setStarting(true)} />
+            <ButtonLink variant="secondary" size="large" to={`/plans/${encodeURIComponent(plan.id)}/${plan.version}/print`}>Print / PDF</ButtonLink>
+          </>
+        )} />
+      {!validVersion && (
+        <StateMessage kind="empty" title="Plan not found" message="This address does not match a training plan."
+          action={<ButtonLink variant="secondary" to="/plans">Browse plans</ButtonLink>} />
       )}
+      {validVersion && detail.isPending && <StateMessage kind="loading" message="Loading training plan…" />}
+      {detail.error && <StateMessage kind="error" error={detail.error} onRetry={() => void detail.refetch()} />}
       {plan && (
         <>
-          <header className="plan-detail__header">
-            <div>
-              <h1 id="plan-title">{plan.name}</h1>
-              {plan.description && <p className="plan-detail__description">{plan.description}</p>}
-              <p className="plan-detail__attribution">
-                By {plan.author} · <a href={planLicenseUrl} target="_blank" rel="noreferrer">CC BY-SA 4.0</a>
-              </p>
-            </div>
-            <div className="plan-detail__actions">
-              <PlanAction plan={plan} active={active.data ?? null} activeLoading={active.isPending}
-                onStart={() => setStarting(true)} />
-              <Link className="secondary-button" to={`/plans/${encodeURIComponent(plan.id)}/${plan.version}/print`}>Print / PDF</Link>
-            </div>
-          </header>
           {!plan.isCurrent && <p className="plan-detail__notice" role="note">
             This is an earlier version of the plan. A newer version is available on the Plans page.
           </p>}
@@ -100,15 +103,15 @@ function PlanAction({ plan, active, activeLoading, onStart }: {
   if (active?.hubPlanId === plan.id) {
     return (
       <div className="plan-detail__action">
+        <ButtonLink variant="primary" size="large" to="/plans">Manage plan</ButtonLink>
         <p className="plan-detail__following">You are following this plan.</p>
-        <Link className="primary-button" to="/plans">Manage plan</Link>
       </div>
     )
   }
   if (active) {
     return (
       <div className="plan-detail__action">
-        <button type="button" className="primary-button" disabled>Follow this plan</button>
+        <Button type="button" variant="primary" size="large" disabled>Follow this plan</Button>
         <p className="plan-detail__hint">
           You can follow one plan at a time. To start this plan, first abandon {active.name} on the{' '}
           <Link to="/plans">Plans page</Link>.
@@ -119,16 +122,16 @@ function PlanAction({ plan, active, activeLoading, onStart }: {
   if (!plan.canActivate) {
     return (
       <div className="plan-detail__action">
-        <button type="button" className="primary-button" disabled>Follow this plan</button>
+        <Button type="button" variant="primary" size="large" disabled>Follow this plan</Button>
         <p className="plan-detail__hint">{plan.issue ?? 'This plan cannot be started right now.'}</p>
       </div>
     )
   }
   return (
     <div className="plan-detail__action">
-      <button type="button" className="primary-button" onClick={onStart}>
-        <span aria-hidden="true">▶</span> Follow this plan
-      </button>
+      <Button type="button" variant="primary" size="large" onClick={onStart}>
+        <Icon icon={Play} /> Follow this plan
+      </Button>
     </div>
   )
 }
@@ -151,8 +154,8 @@ function StartPlanDialog({ owner, plan, today, onClose }: {
   })
   const end = monday ? addCalendarDays(date, plan.summary.weekCount * 7 - 1) : null
   return (
-    <CalendarDialog title={`Follow ${plan.name}`} onClose={onClose} closeButton={false}>
-      <form className="calendar-form" onSubmit={(event) => {
+    <Dialog title={`Follow ${plan.name}`} size="medium" onClose={onClose}>
+      <form className="dialog-form" onSubmit={(event) => {
         event.preventDefault()
         if (monday) start.mutate()
       }}>
@@ -167,14 +170,14 @@ function StartPlanDialog({ owner, plan, today, onClose }: {
           The plan ends on {displayDate(end, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}.
         </p>}
         {start.error && <p className="studio-error" role="alert">{start.error.message}</p>}
-        <div className="plan-dialog-actions">
-          <button type="button" className="secondary-button" onClick={onClose}>Cancel</button>
-          <button type="submit" className="primary-button" disabled={!monday || start.isPending}>
+        <div className="button-row">
+          <Button type="button" variant="secondary" onClick={onClose}>Cancel</Button>
+          <Button type="submit" variant="primary" disabled={!monday || start.isPending}>
             {start.isPending ? 'Starting…' : 'Start plan'}
-          </button>
+          </Button>
         </div>
       </form>
-    </CalendarDialog>
+    </Dialog>
   )
 }
 
@@ -223,6 +226,7 @@ function PlanWeek({ week, profiles, ftp, open }: {
           </>}
         </span>
         {week.focus && <span className="plan-chip">{workoutFocusLabel(week.focus)}</span>}
+        <Icon icon={ChevronDown} className="expand-icon" />
       </summary>
       {week.note && <p className="plan-week__note">{week.note}</p>}
       {/* Monday to Sunday like the calendar; narrow screens list only the days with sessions. */}
@@ -233,7 +237,7 @@ function PlanWeek({ week, profiles, ftp, open }: {
             <li key={dayName} className="plan-day" data-rest={sessions.length === 0 || undefined}>
               <h4 className="plan-day__name"><abbr title={dayName}>{weekdayShort[index]}</abbr></h4>
               {sessions.length === 0
-                ? <p className="plan-day__rest"><BikeIcon /> Rest day</p>
+                ? <p className="plan-day__rest"><Icon icon={Sofa} size="small" /> Rest day</p>
                 : sessions.map((session) => (
                   <PlanSessionCard key={session.sessionId} session={session}
                     profile={session.profileKey === null ? undefined : profiles[session.profileKey]} ftp={ftp} />
@@ -272,7 +276,7 @@ function PlanSessionCard({ session, profile, ftp }: {
         {profile && <MiniProfile document={profile} ftp={ftp} width={240} height={48} className="plan-session__chart" stretch />}
       </div>
       <dl className="plan-session__metrics">
-        <div><dt><ClockIcon /><span className="plan-sr-only">Duration</span></dt><dd>{formatMinutes(workout.durationSeconds)}</dd></div>
+        <div><dt><Icon icon={Clock} size="small" /><span className="sr-only">Duration</span></dt><dd>{formatMinutes(workout.durationSeconds)}</dd></div>
         <div><dt>TSS</dt><dd>{workout.estimatedTss === null ? '–' : Math.round(workout.estimatedTss)}</dd></div>
         <div><dt>IF</dt><dd>{workout.intensityFactor === null ? '–' : workout.intensityFactor.toFixed(2)}</dd></div>
       </dl>

@@ -13,6 +13,8 @@ import {
   riderTypeSummary,
   spokeName,
 } from './riderProfile'
+import { ChevronDown } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 const round = (value: number) => Math.round(value)
 const shortDate = (date: string) =>
@@ -173,7 +175,10 @@ export function RiderProfilePanel({ curve }: { curve: PowerCurve }) {
             </div>
           )}
           <details className="fitness-chart__values">
-            <summary>Show values</summary>
+            <summary>
+          Show values
+          <Icon icon={ChevronDown} size="small" className="expand-icon" />
+        </summary>
             <table>
               <thead>
                 <tr>

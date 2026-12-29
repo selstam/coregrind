@@ -18,6 +18,7 @@ import {
   type AvatarCrop,
 } from './avatarCrop'
 import { riderName } from './profileDraft'
+import { Button } from '../../components/Button'
 
 const maximumImageBytes = 15 * 1024 * 1024
 const maximumImagePixels = 25_000_000
@@ -105,25 +106,25 @@ export function AvatarEditor({
         />
         <div>
           <div className="avatar-settings__actions">
-            <button
+            <Button
               ref={chooser}
-              className="secondary-button"
+              variant="secondary"
               type="button"
               aria-describedby="avatar-file-hint"
               disabled={busy}
               onClick={() => input.current?.click()}
             >
               {imagePath || file ? 'Change photo' : 'Choose photo'}
-            </button>
+            </Button>
             {imagePath && !file && (
-              <button
-                className="secondary-button"
+              <Button
+                variant="secondary"
                 type="button"
                 disabled={busy}
                 onClick={() => void apply(onRemove)}
               >
                 {busy ? 'Removing…' : 'Remove photo'}
-              </button>
+              </Button>
             )}
           </div>
           <input
@@ -174,13 +175,13 @@ export function AvatarEditor({
         </p>
       )}
       {loadError && onRetryLoad && (
-        <button
-          className="secondary-button"
+        <Button
+          variant="secondary"
           type="button"
           onClick={onRetryLoad}
         >
           Retry loading photo
-        </button>
+        </Button>
       )}
       <p className="profile-notice" role="status">
         {notice}
@@ -334,9 +335,17 @@ function AvatarCropPreview({
           {error}
         </p>
       )}
-      <div className="profile-actions">
-        <button
-          className="primary-button"
+      <div className="button-row profile-save">
+        <Button
+          variant="secondary"
+          type="button"
+          disabled={busy}
+          onClick={onCancel}
+        >
+          Cancel
+        </Button>
+        <Button
+          variant="primary"
           type="button"
           disabled={!image || !!error || busy}
           onClick={() => {
@@ -349,15 +358,7 @@ function AvatarCropPreview({
           }}
         >
           {busy ? 'Saving…' : 'Save photo'}
-        </button>
-        <button
-          className="secondary-button"
-          type="button"
-          disabled={busy}
-          onClick={onCancel}
-        >
-          Cancel
-        </button>
+        </Button>
       </div>
     </div>
   )

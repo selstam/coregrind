@@ -320,7 +320,7 @@ export function ridePowerOption(input: RideChartInput, theme: ChartTheme): EChar
         ? [
             line(
               'Actual power',
-              theme.activityPower,
+              theme.power,
               milliseconds(power.points),
               separatePowerAxis ? 1 : 0,
             ),

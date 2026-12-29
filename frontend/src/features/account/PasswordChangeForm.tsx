@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { AccountError, changePassword } from '../../api/account'
 import { useSession } from './SessionProvider'
 import { passwordChangeError } from './passwordValidation'
+import { Button } from '../../components/Button'
 
 export function PasswordChangeForm() {
   const { update } = useSession()
@@ -101,15 +102,17 @@ export function PasswordChangeForm() {
             {formError ?? change.error?.message}
           </p>
         )}
-        <button
-          type="submit"
-          className="primary-button"
-          disabled={change.isPending}
-        >
-          {change.isPending
-            ? 'Changing password…'
-            : 'Change password and sign out'}
-        </button>
+        <div className="button-row">
+          <Button
+            type="submit"
+            variant="primary"
+            disabled={change.isPending}
+          >
+            {change.isPending
+              ? 'Changing password…'
+              : 'Change password and sign out'}
+          </Button>
+        </div>
       </form>
       <p className="account-footnote">
         Forgot your password? Contact the server owner for help resetting it.

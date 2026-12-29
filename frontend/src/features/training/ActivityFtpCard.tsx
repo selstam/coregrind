@@ -7,6 +7,9 @@ import {
   fetchActivityFtp,
   type ActivityFtpAssessment,
 } from '../../api/activities'
+import { Button } from '../../components/Button'
+import { Trophy } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 export function ActivityFtpCard({
   ownerId,
@@ -112,16 +115,7 @@ export function ActivityFtpCard({
       <header className="activity-ftp__heading">
         {offered && (
           <span className="activity-ftp__icon" aria-hidden="true">
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.7"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M7 3h10v7a5 5 0 0 1-10 0V3ZM7 5H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 4v5m-4 0h8" />
-            </svg>
+            <Icon icon={Trophy} size="tile" />
           </span>
         )}
         <h2>{heading}</h2>
@@ -164,31 +158,31 @@ export function ActivityFtpCard({
         <div className="activity-ftp__footer">
           <p>Was this close to your best possible 20-minute effort?</p>
           <div className="studio-actions">
-            <button disabled={busy} onClick={() => void act('confirm')}>
+            <Button variant="secondary" disabled={busy} onClick={() => void act('confirm')}>
               Yes
-            </button>
-            <button disabled={busy} onClick={() => void act('dismiss')}>
+            </Button>
+            <Button variant="secondary" disabled={busy} onClick={() => void act('dismiss')}>
               No
-            </button>
+            </Button>
           </div>
         </div>
       )}
       {offered && (
-        <div className="studio-actions activity-ftp__footer">
-          <button
-            className="primary-button"
-            disabled={busy}
-            onClick={() => void act('accept')}
-          >
-            Update FTP to {proposed} W
-          </button>
-          <button
-            className="secondary-button"
+        <div className="button-row activity-ftp__footer">
+          <Button
+            variant="secondary"
             disabled={busy}
             onClick={() => void act('dismiss')}
           >
             Keep {watts.format(current)} W
-          </button>
+          </Button>
+          <Button
+            variant="primary"
+            disabled={busy}
+            onClick={() => void act('accept')}
+          >
+            Update FTP to {proposed} W
+          </Button>
         </div>
       )}
       {error && (

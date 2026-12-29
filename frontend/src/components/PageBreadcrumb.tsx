@@ -1,4 +1,16 @@
 import { Link } from 'react-router-dom'
+import { ChevronRight } from 'lucide-react'
+import { Icon } from './Icon'
+
+export interface BreadcrumbParent {
+  label: string
+  to: string
+  compactLabel?: string
+  /** Returned to the parent page, so it can restore its filters, scroll position or focus. */
+  state?: unknown
+  /** Replaces this page in the history instead of adding the parent after it. */
+  replace?: boolean
+}
 
 export function PageBreadcrumb({
   current,
@@ -6,7 +18,7 @@ export function PageBreadcrumb({
   home = false,
 }: {
   current: string
-  parent?: { label: string; to: string; compactLabel?: string }
+  parent?: BreadcrumbParent
   home?: boolean
 }) {
   return (
@@ -14,12 +26,12 @@ export function PageBreadcrumb({
       {!home && (
         <>
           <Link to="/">CoreGrind</Link>
-          <span aria-hidden="true">›</span>
+          <Icon icon={ChevronRight} size="small" />
         </>
       )}
       {parent && (
         <>
-          <Link to={parent.to}>
+          <Link to={parent.to} state={parent.state} replace={parent.replace}>
             {parent.compactLabel ? (
               <>
                 <span className="page-breadcrumb__compact">
@@ -31,12 +43,11 @@ export function PageBreadcrumb({
               parent.label
             )}
           </Link>
-          <span
+          <Icon
+            icon={ChevronRight}
+            size="small"
             className={parent.compactLabel ? 'page-breadcrumb__detail' : undefined}
-            aria-hidden="true"
-          >
-            ›
-          </span>
+          />
         </>
       )}
       <span

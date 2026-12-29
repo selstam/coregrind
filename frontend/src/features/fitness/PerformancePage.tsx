@@ -8,7 +8,9 @@ import {
   type DailyLoad,
   type PowerCurve,
 } from '../../api/fitness'
-import { PageBreadcrumb } from '../../components/PageBreadcrumb'
+import { PageHeader } from '../../components/PageHeader'
+import { ButtonLink } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
 import { Chart } from '../../components/charts/Chart'
 import { InfoTip } from '../../components/InfoTip'
 import type { ChartTheme } from '../../components/charts/chartTheme'
@@ -19,6 +21,8 @@ import { curveChartOption } from './curveChart'
 import { RiderProfilePanel } from './RiderProfilePanel'
 import { loadChartOption } from './loadChart'
 import './fitness.css'
+import { ChevronDown } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 interface Range {
   days: number
@@ -52,10 +56,7 @@ const tabs: { tab: PerformanceTab; label: string }[] = [
 export function PerformancePage({ tab }: { tab: PerformanceTab }) {
   return (
     <section className="workout-studio fitness-page">
-      <PageBreadcrumb current="Performance" />
-      <header className="studio-heading studio-heading--page">
-        <h1>Performance</h1>
-      </header>
+      <PageHeader title="Performance" />
       <nav className="page-tabs" aria-label="Performance views">
         {tabs.map((item) => (
           <NavLink
@@ -135,13 +136,31 @@ function LoadPanel() {
           intensity. One hour at your FTP is 100 TSS; an easy hour is about 50.
         </InfoTip>
       </p>
-      {query.isPending && <p role="status">Loading training load…</p>}
-      {query.error && (
-        <p className="studio-error" role="alert">
-          {query.error.message}
-        </p>
+      {query.isPending && (
+        <StateMessage kind="loading" inset message="Loading training load…" />
       )}
-      {query.data && !hasLoad && <p>No training load in this period yet.</p>}
+      {query.error && (
+        <StateMessage
+          kind="error"
+          inset
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
+      )}
+      {query.data && !hasLoad && (
+        <StateMessage
+          kind="empty"
+          inset
+          headingLevel={3}
+          title="No training load yet"
+          message="No ride in this period has measured power and an FTP."
+          action={
+            <ButtonLink variant="secondary" to="/library">
+              Choose a workout
+            </ButtonLink>
+          }
+        />
+      )}
       {query.data && hasLoad && <LoadChart series={series} />}
     </section>
   )
@@ -207,7 +226,10 @@ function LoadChart({ series }: { series: DailyLoad[] }) {
         label={`Fitness, fatigue and form from ${shortDate(series[0].date)} to ${shortDate(latest.date)}, with daily TSS below`}
       />
       <details className="fitness-chart__values">
-        <summary>Show values</summary>
+        <summary>
+          Show values
+          <Icon icon={ChevronDown} size="small" className="expand-icon" />
+        </summary>
         <table>
           <thead>
             <tr>
@@ -290,14 +312,30 @@ function CurvePanel({
           : its efforts set the tested values, and later rides only raise them.
         </p>
       )}
-      {query.isPending && <p role="status">Loading power curve…</p>}
+      {query.isPending && (
+        <StateMessage kind="loading" inset message="Loading power curve…" />
+      )}
       {query.error && (
-        <p className="studio-error" role="alert">
-          {query.error.message}
-        </p>
+        <StateMessage
+          kind="error"
+          inset
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
       )}
       {query.data && query.data.points.length === 0 && (
-        <p>No measured power in this period.</p>
+        <StateMessage
+          kind="empty"
+          inset
+          headingLevel={3}
+          title="No power data yet"
+          message="No ride in this period has measured power."
+          action={
+            <ButtonLink variant="secondary" to="/library">
+              Choose a workout
+            </ButtonLink>
+          }
+        />
       )}
       {query.data && query.data.points.length > 0 && (
         <CurveChart curve={query.data} />
@@ -330,7 +368,10 @@ function CurveChart({ curve }: { curve: PowerCurve }) {
         onSelect={openRide}
       />
       <details className="fitness-chart__values">
-        <summary>Show values</summary>
+        <summary>
+          Show values
+          <Icon icon={ChevronDown} size="small" className="expand-icon" />
+        </summary>
         <table>
           <thead>
             <tr>

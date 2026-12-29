@@ -1,6 +1,8 @@
 import { useDevices } from '../devices/DevicePanel'
 import { DeviceIndicators } from '../devices/DeviceIndicators'
 import type { sessionRuntime } from './runtime'
+import { CirclePause, Eye, PartyPopper } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 type ErgState = ReturnType<typeof sessionRuntime.getSnapshot>['ergState']
 
@@ -11,19 +13,7 @@ export function DockWatcherIndicator({ count }: { count: number }) {
       role="img"
       aria-label={`${count} watching`}
     >
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 24 24"
-        width="16"
-        height="16"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="1.8"
-        strokeLinejoin="round"
-      >
-        <path d="M2 12s3.6-6 10-6 10 6 10 6-3.6 6-10 6-10-6-10-6Z" />
-        <circle cx="12" cy="12" r="2.5" />
-      </svg>
+      <Icon icon={Eye} size="training" />
       {count}
     </span>
   )
@@ -37,7 +27,7 @@ export function DockCheerIndicator({ count }: { count: number }) {
       role="img"
       aria-label={`${display} ${count === 1 ? 'cheer' : 'cheers'}`}
     >
-      <span aria-hidden="true">👏</span>
+      <Icon icon={PartyPopper} size="training" />
       {display}
     </span>
   )
@@ -124,22 +114,10 @@ export function DockDeviceIndicators({
           aria-label={autoPauseLabel}
           title={autoPauseLabel}
         >
-          <svg
-            aria-hidden="true"
-            viewBox="0 0 24 24"
-            width="17"
-            height="17"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          >
-            <path d="M4 10a8 8 0 1 1 2 8m-2-8V5m0 5h5m2-1v6m4-6v6" />
-          </svg>
+          <Icon icon={CirclePause} size="training" />
         </span>
       </div>
-      <DeviceIndicators />
+      <DeviceIndicators iconSize="training" />
     </div>
   )
 }

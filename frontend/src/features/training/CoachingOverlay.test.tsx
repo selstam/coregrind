@@ -1,4 +1,3 @@
-import { createRef } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, test } from 'vitest'
 import type { WorkoutSession } from '@coregrind/workout-core'
@@ -10,19 +9,12 @@ const prompt = {
   countdownSeconds: null,
   prompt: { text: 'Hold this effort and stay relaxed' },
 } as unknown as WorkoutSession['activePrompt']
-const dock = createRef<HTMLElement>()
-const pauseButton = createRef<HTMLButtonElement>()
 
 test.each(['small', 'medium', 'large'] as const)(
   'renders workout messages at the %s size',
   (size) => {
     const markup = renderToStaticMarkup(
-      <CoachingOverlay
-        dock={dock}
-        pauseButton={pauseButton}
-        prompt={prompt}
-        size={size}
-      />,
+      <CoachingOverlay prompt={prompt} size={size} />,
     )
     expect(markup).toContain(`training-coaching-overlay--${size}`)
     expect(markup).toContain('Hold this effort and stay relaxed')
@@ -31,7 +23,7 @@ test.each(['small', 'medium', 'large'] as const)(
 
 test('uses the medium message size by default', () => {
   const markup = renderToStaticMarkup(
-    <CoachingOverlay dock={dock} pauseButton={pauseButton} prompt={prompt} />,
+    <CoachingOverlay prompt={prompt} />,
   )
   expect(markup).toContain('training-coaching-overlay--medium')
 })

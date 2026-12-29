@@ -7,6 +7,9 @@ import {
   importActivityFit,
   type ImportOverlap,
 } from '../../api/activities'
+import { Button } from '../../components/Button'
+import { Upload } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 type ImportState =
   | { kind: 'idle' }
@@ -56,29 +59,15 @@ export function useFitImport(ownerId: string) {
 
   const button = (
     <>
-      <button
+      <Button
         type="button"
-        className="secondary-button"
+        variant="secondary"
         disabled={state.kind === 'working'}
         onClick={() => input.current?.click()}
       >
-        <svg
-          className="activity-import__icon"
-          aria-hidden="true"
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M12 15V3m-5 5 5-5 5 5" />
-          <path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5" />
-        </svg>
+        <Icon icon={Upload} />
         {state.kind === 'working' ? 'Importing…' : 'Import FIT file'}
-      </button>
+      </Button>
       <input
         ref={input}
         type="file"
@@ -118,21 +107,21 @@ export function useFitImport(ownerId: string) {
                 </li>
               ))}
             </ul>
-            <div className="studio-actions">
-              <button
+            <div className="button-row">
+              <Button
                 type="button"
-                className="secondary-button"
-                onClick={() => void run(state.file, true)}
-              >
-                Import anyway
-              </button>
-              <button
-                type="button"
-                className="secondary-button"
+                variant="secondary"
                 onClick={() => setState({ kind: 'idle' })}
               >
                 Cancel
-              </button>
+              </Button>
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => void run(state.file, true)}
+              >
+                Import anyway
+              </Button>
             </div>
           </div>
         )}

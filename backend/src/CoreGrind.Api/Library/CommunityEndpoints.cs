@@ -99,6 +99,24 @@ public static partial class LibraryEndpoints
             var filter = JsonSerializer.Serialize(new { tags = new[] { tag } });
             query = query.Where(w => EF.Functions.JsonContains(w.Workout.DefinitionJson, filter));
         }
+        var total = await query.CountAsync(ct);
+        if (sort is "tssAsc" or "tssDesc" or "ifAsc" or "ifDesc")
+        {
+            var all = await query.ToListAsync(ct);
+            var ftp = await db.RiderProfiles.AsNoTracking().Where(profile => profile.UserId == Owner(context))
+                .Select(profile => profile.Values.FtpWatts).SingleOrDefaultAsync(ct);
+            var metrics = all.Select(row => (Row: row, Values: EstimateCatalogMetrics(row.Workout.DefinitionJson, ftp))).ToList();
+            IOrderedEnumerable<(CommunityListing Row, (double? Tss, double? If) Values)> metricOrder = sort switch
+            {
+                "tssDesc" => metrics.OrderBy(row => row.Values.Tss is null).ThenByDescending(row => row.Values.Tss),
+                "ifAsc" => metrics.OrderBy(row => row.Values.If is null).ThenBy(row => row.Values.If),
+                "ifDesc" => metrics.OrderBy(row => row.Values.If is null).ThenByDescending(row => row.Values.If),
+                _ => metrics.OrderBy(row => row.Values.Tss is null).ThenBy(row => row.Values.Tss),
+            };
+            var pageRows = metricOrder.ThenBy(row => row.Row.Workout.PublicationId).Skip(offset ?? 0).Take(20)
+                .Select(row => row.Row).ToList();
+            return Results.Ok(new { items = pageRows.Select(w => CommunityResponse(w, Owner(context))), total, offset = offset ?? 0, pageSize = 20 });
+        }
         var sorted = sort switch
         {
             "nameDesc" => query.OrderByDescending(w => w.Workout.NormalizedName),
@@ -107,7 +125,6 @@ public static partial class LibraryEndpoints
             "recent" => query.OrderByDescending(w => w.Workout.PublishedAtUtc),
             _ => query.OrderBy(w => w.Workout.NormalizedName)
         };
-        var total = await query.CountAsync(ct);
         var rows = await sorted.ThenBy(w => w.Workout.PublicationId).Skip(offset ?? 0).Take(20).ToListAsync(ct);
         return Results.Ok(new { items = rows.Select(w => CommunityResponse(w, Owner(context))), total, offset = offset ?? 0, pageSize = 20 });
     }
@@ -297,7 +314,7 @@ public static partial class LibraryEndpoints
         (tag is null || (tag.Length <= WorkoutRules.MaximumTagCharacters && WorkoutRules.TrimText(tag).Length > 0 && !tag.Contains('\0'))) &&
         minSeconds is not < 0 && maxSeconds is not <= 0 &&
         (minSeconds is null || maxSeconds is null || minSeconds < maxSeconds) &&
-        (sort is null or "nameAsc" or "nameDesc" or "durationAsc" or "durationDesc" || community && sort == "recent");
+        (sort is null or "nameAsc" or "nameDesc" or "durationAsc" or "durationDesc" or "tssAsc" or "tssDesc" or "ifAsc" or "ifDesc" || community && sort == "recent");
 }
 
 public sealed record CommunitySource(Guid Id, string Name);

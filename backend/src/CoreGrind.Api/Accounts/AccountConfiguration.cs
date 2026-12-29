@@ -61,7 +61,14 @@ public static class AccountConfiguration
                 policy.HistoryDays >= policy.IpDays && policy.HistoryDays <= 3650,
                 "Activity retention must be 1–3650 days, with history at least as long as IP retention.")
             .ValidateOnStart();
-        if (configured) builder.Services.AddHostedService<AccountActivityRetention>();
+        builder.Services.AddSingleton<FirstWorkoutReminderMailer>();
+        builder.Services.AddSingleton<InactivityReminderMailer>();
+        if (configured)
+        {
+            builder.Services.AddHostedService<AccountActivityRetention>();
+            builder.Services.AddHostedService(services => services.GetRequiredService<FirstWorkoutReminderMailer>());
+            builder.Services.AddHostedService(services => services.GetRequiredService<InactivityReminderMailer>());
+        }
         var cookieSecurity = builder.Environment.IsProduction()
             ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
         builder.Services.ConfigureApplicationCookie(options =>

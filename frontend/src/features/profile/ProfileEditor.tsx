@@ -22,6 +22,8 @@ import { AvatarEditor, AvatarSettings } from './AvatarSettings'
 import type { AvatarCrop } from './avatarCrop'
 import type { SettingsSectionSlug } from '../settings/sections'
 import { withWorkoutDefaults } from '../training/workoutPreferenceDefaults'
+import { Button, ButtonLink } from '../../components/Button'
+import { Dialog } from '../../components/Dialog'
 
 const fitnessStep = 2
 const photoStep = setupSteps.length - 1
@@ -90,6 +92,7 @@ export function ProfileEditor({
   const [error, setError] = useState<string | null>(null)
   const [notice, setNotice] = useState('')
   const [reloading, setReloading] = useState(false)
+  const [confirmReload, setConfirmReload] = useState(false)
   const [photo, setPhoto] = useState<AvatarCrop>()
   const [completedProfile, setCompletedProfile] = useState<Profile>()
   const avatarSave = useSaveAccountAvatar()
@@ -181,14 +184,6 @@ export function ProfileEditor({
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (completedProfile) return
-    const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute(
-      'value',
-    )
-    if (onboarding && action === 'back') {
-      setStep(Math.max(0, step - 1))
-      setError(null)
-      return
-    }
     const validation = validateDraft(
       draft,
       !onboarding || step >= fitnessStep,
@@ -201,12 +196,7 @@ export function ProfileEditor({
     else save.mutate()
   }
   const loadSaved = async () => {
-    if (
-      !window.confirm(
-        'Reload the saved profile? Unsaved edits in this form will be discarded.',
-      )
-    )
-      return
+    setConfirmReload(false)
     setReloading(true)
     setError(null)
     try {
@@ -350,12 +340,13 @@ export function ProfileEditor({
                   </Link>
                 )}
                 {field === 3 && (
-                  <Link
-                    className="secondary-button settings-devices-link"
+                  <ButtonLink
+                    variant="secondary"
+                    className="settings-devices-link"
                     to="/devices"
                   >
                     Manage devices
-                  </Link>
+                  </ButtonLink>
                 )}
               </section>
             )
@@ -389,31 +380,43 @@ export function ProfileEditor({
                 {avatarSave.error.message}
               </p>
             )}
-            <div className="profile-actions">
-              <button
-                className="primary-button"
-                type="button"
-                disabled={busy}
-                onClick={() => void uploadSetupPhoto(completedProfile, photo)}
-              >
-                {busy ? 'Uploading…' : 'Retry photo upload'}
-              </button>
-              <button
-                className="secondary-button"
+            <div className="button-row profile-save">
+              <Button
+                variant="secondary"
                 type="button"
                 disabled={busy}
                 onClick={() => finish(completedProfile)}
               >
                 Continue without photo
-              </button>
+              </Button>
+              <Button
+                variant="primary"
+                type="button"
+                disabled={busy}
+                onClick={() => void uploadSetupPhoto(completedProfile, photo)}
+              >
+                {busy ? 'Uploading…' : 'Retry photo upload'}
+              </Button>
             </div>
           </>
         ) : onboarding ? (
-          <div className="profile-actions">
-            <button
-              className="primary-button"
+          <div className="button-row profile-save">
+            {step > 0 && (
+              <Button
+                variant="secondary"
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setStep(step - 1)
+                  setError(null)
+                }}
+              >
+                Back
+              </Button>
+            )}
+            <Button
+              variant="primary"
               type="submit"
-              value="next"
               disabled={busy}
             >
               {save.isPending
@@ -421,18 +424,7 @@ export function ProfileEditor({
                 : step === photoStep
                   ? 'Finish setup'
                   : 'Continue'}
-            </button>
-            {step > 0 && (
-              <button
-                className="secondary-button"
-                type="submit"
-                value="back"
-                formNoValidate
-                disabled={busy}
-              >
-                Back
-              </button>
-            )}
+            </Button>
           </div>
         ) : (
           <div className="settings-save" data-dirty={dirty}>
@@ -442,10 +434,10 @@ export function ProfileEditor({
                 {lastSaved}
               </div>
             )}
-            <div className="settings-save__actions">
+            <div className="button-row settings-save__actions">
               {settingsSection !== 'account' && (
-                <button
-                  className="secondary-button"
+                <Button
+                  variant="secondary"
                   type="button"
                   disabled={busy}
                   onClick={() => {
@@ -455,23 +447,23 @@ export function ProfileEditor({
                   }}
                 >
                   Discard edits
-                </button>
+                </Button>
               )}
-              <button className="primary-button" type="submit" disabled={busy}>
+              <Button variant="primary" type="submit" disabled={busy}>
                 {save.isPending ? 'Saving…' : 'Save preferences'}
-              </button>
+              </Button>
             </div>
           </div>
         )}
         {save.error && (
-          <button
-            className="secondary-button"
+          <Button
+            variant="secondary"
             type="button"
             disabled={busy}
-            onClick={() => void loadSaved()}
+            onClick={() => setConfirmReload(true)}
           >
             Reload saved profile
-          </button>
+          </Button>
         )}
         {onboarding && !completedProfile && (
           <p className="field-description">
@@ -480,6 +472,23 @@ export function ProfileEditor({
           </p>
         )}
       </form>
+      {confirmReload && (
+        <Dialog
+          title="Reload saved profile?"
+          size="small"
+          onClose={() => setConfirmReload(false)}
+        >
+          <p>Unsaved edits in this form will be discarded.</p>
+          <div className="button-row">
+            <Button variant="secondary" onClick={() => setConfirmReload(false)}>
+              Cancel
+            </Button>
+            <Button variant="secondary" onClick={() => void loadSaved()}>
+              Reload saved profile
+            </Button>
+          </div>
+        </Dialog>
+      )}
       {onboarding && lastSaved}
     </section>
   )

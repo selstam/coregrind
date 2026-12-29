@@ -8,6 +8,8 @@ import { useAccountAvatar } from './useAccountAvatar'
 import { useSession } from './SessionProvider'
 import { useSignOut } from './useSignOut'
 import { accountAvatarPath, accountInitials } from './avatarPresentation'
+import { ChevronDown, LogOut, Settings } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 export function AccountMenu() {
   const { session } = useSession()
@@ -71,18 +73,11 @@ export function AccountMenu() {
           imagePath={imagePath}
         />
         <span className="account-menu__name">{name}</span>
-        <svg
-          className="account-menu__chevron"
-          viewBox="0 0 16 16"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m3.5 6 4.5 4.5L12.5 6" />
-        </svg>
+        <Icon
+          icon={ChevronDown}
+          size="small"
+          className="expand-icon account-menu__chevron"
+        />
       </button>
       {open && (
         <section
@@ -108,13 +103,7 @@ export function AccountMenu() {
               to={defaultSettingsPath}
               onClick={() => setOpen(false)}
             >
-              <svg viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  d="m9.5 4 .7-2h3.6l.7 2 2 .9 2-.9 2.5 2.5-.9 2 .9 2 2 .7v3.6l-2 .7-.9 2 .9 2-2.5 2.5-2-.9-2 .9-.7 2h-3.6l-.7-2-2-.9-2 .9L3 19.5l.9-2-.9-2-2-.7v-3.6l2-.7.9-2-.9-2L5.5 4l2 .9z"
-                  transform="translate(1.2 .3) scale(.9)"
-                />
-                <circle cx="12" cy="12" r="3.25" />
-              </svg>
+              <Icon icon={Settings} />
               Settings
             </Link>
           ) : (
@@ -128,9 +117,7 @@ export function AccountMenu() {
             disabled={logout.isPending}
             onClick={() => logout.mutate()}
           >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M10 3H5a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3h5m5-14 5 5-5 5m-6-5h11" />
-            </svg>
+            <Icon icon={LogOut} />
             {logout.isPending ? 'Signing out…' : 'Sign out'}
           </button>
           {logout.error && (

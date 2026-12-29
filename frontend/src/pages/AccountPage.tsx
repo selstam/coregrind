@@ -10,6 +10,7 @@ import { BrandLogo } from '../components/BrandLogo'
 import { passwordConfirmationError } from '../features/account/passwordValidation'
 import { invitationFromHash } from '../features/account/invitationLink'
 import { useInstanceName } from '../features/account/instanceName'
+import { Button } from '../components/Button'
 
 export function AccountPage({ action }: { action: 'login' | 'register' }) {
   const registering = action === 'register'
@@ -264,13 +265,14 @@ export function AccountPage({ action }: { action: 'login' | 'register' }) {
                 {invitationError.message}
               </p>
             )}
-            <button
+            <Button
               type="submit"
-              className="primary-button"
+              variant="primary"
+              size="large"
               disabled={invitation.isPending}
             >
               {invitation.isPending ? 'Checking…' : 'Continue'}
-            </button>
+            </Button>
           </form>
         ) : (
           <form
@@ -356,9 +358,10 @@ export function AccountPage({ action }: { action: 'login' | 'register' }) {
                 {formError ?? credentialError?.message}
               </p>
             )}
-            <button
+            <Button
               type="submit"
-              className="primary-button"
+              variant="primary"
+              size="large"
               disabled={mutation.isPending}
             >
               {mutation.isPending
@@ -366,20 +369,20 @@ export function AccountPage({ action }: { action: 'login' | 'register' }) {
                 : registering
                   ? 'Create account'
                   : 'Sign in'}
-            </button>
+            </Button>
           </form>
         )}
         {options.error && !registrationQueued && (
           <div role="status">
             <p>{options.error.message}</p>
-            <button
-              className="secondary-button"
+            <Button
+              variant="secondary"
               onClick={() => {
                 void options.refetch()
               }}
             >
               Retry connection
-            </button>
+            </Button>
           </div>
         )}
         {registering ? (

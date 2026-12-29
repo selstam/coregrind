@@ -1,10 +1,11 @@
 import { useState, useSyncExternalStore, type ReactNode } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import type { LocalSessionRecord } from './storage'
 import { useProfile } from '../profile/ProfileProvider'
 import { useSession } from '../account/SessionProvider'
 import { prepareWorkout } from './prepareWorkout'
 import { sessionRuntime } from './runtime'
+import { Button, ButtonLink } from '../../components/Button'
 
 export function ReplayWorkout({
   snapshot,
@@ -28,12 +29,12 @@ export function ReplayWorkout({
   return (
     <>
       {runtime.record ? (
-        <Link className="secondary-button" to="/training">
+        <ButtonLink variant="secondary" to="/training">
           Return to current session
-        </Link>
+        </ButtonLink>
       ) : (
-        <button
-          className="secondary-button"
+        <Button
+          variant="secondary"
           type="button"
           disabled={
             pending ||
@@ -62,7 +63,7 @@ export function ReplayWorkout({
           }}
         >
           {pending ? 'Preparing…' : label}
-        </button>
+        </Button>
       )}
       {error && <p role="alert">{error}</p>}
     </>

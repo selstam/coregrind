@@ -11,6 +11,10 @@ CoreGrind sends email for:
 - **Confirming new accounts.** Every new account, including the first, must confirm its address before signing in. The link is valid for 24 hours.
 - **Invitations** that an administrator sends from **Admin → Invitations**.
 - **Password resets**, requested by riders with **Forgot your password?** on the sign-in page or sent by an administrator. A reset link works once, within one hour.
+- **Getting started.** A rider with no saved ride seven days after registering gets one reminder.
+- **Returning to training.** A rider who has not opened CoreGrind or saved a ride for 30 days gets a reminder every 30 days, at most three times in a row.
+
+Riders can switch off both reminders with **Training reminders** in **Settings → Email preferences**.
 
 Without working email, nobody can register. Set it up before the first account is created.
 

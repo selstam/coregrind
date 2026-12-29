@@ -6,8 +6,8 @@
   display: grid;
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 12px;
-  padding-block: 12px;
+  gap: var(--cg-space-12);
+  padding-block: var(--cg-space-12);
 }
 
 .integration-row + .integration-row {
@@ -15,7 +15,7 @@
 }
 
 .integration-row p {
-  margin: 4px 0 0;
+  margin: var(--cg-space-4) 0 0;
   color: var(--cg-text-secondary);
 }
 
@@ -24,16 +24,12 @@
   object-fit: contain;
 }
 
-.integration-row > .secondary-button {
-  min-height: 44px;
-}
-
 @media (max-width: 520px) {
   .integration-row {
     grid-template-columns: auto minmax(0, 1fr);
   }
 
-  .integration-row > .secondary-button {
+  .integration-row > .button {
     grid-column: 2;
     justify-self: start;
   }

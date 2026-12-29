@@ -1,4 +1,6 @@
 import type { MouseEventHandler } from 'react'
+import { Button, ButtonLink } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
 
 export function resetWorkoutBrowseFilters(
   search: URLSearchParams,
@@ -22,26 +24,37 @@ export function WorkoutBrowseEmpty({
   community: boolean
   onReset: MouseEventHandler<HTMLButtonElement>
 }) {
-  if (!filtered) {
+  if (filtered)
     return (
-      <p className="studio-panel">
-        {community
-          ? 'No community workouts have been published yet.'
-          : 'Your workout library is empty.'}
-      </p>
+      <StateMessage
+        kind="empty"
+        title="No workouts match your filters"
+        message="Change or reset the search and filters to see more workouts."
+        action={
+          <Button variant="secondary" type="button" onClick={onReset}>
+            Reset filters
+          </Button>
+        }
+      />
     )
-  }
-
+  if (community)
+    return (
+      <StateMessage
+        kind="empty"
+        title="No community workouts yet"
+        message="Workouts that riders publish appear here."
+      />
+    )
   return (
-    <div className="workout-browse-empty" role="status">
-      <p>No workouts match your filters.</p>
-      <button
-        className="secondary-button"
-        type="button"
-        onClick={onReset}
-      >
-        Reset filters
-      </button>
-    </div>
+    <StateMessage
+      kind="empty"
+      title="Your workout library is empty"
+      message="Create a workout to get started."
+      action={
+        <ButtonLink variant="primary" to="/library/new">
+          Create workout
+        </ButtonLink>
+      }
+    />
   )
 }

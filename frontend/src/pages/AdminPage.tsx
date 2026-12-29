@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { Navigate, NavLink, useParams } from 'react-router-dom'
-import { PageBreadcrumb } from '../components/PageBreadcrumb'
+import { PageHeader } from '../components/PageHeader'
+import { StateMessage } from '../components/StateMessage'
 import { EmailSettings } from '../features/account/EmailSettings'
 import { HubMetricsSettings } from '../features/account/HubMetricsSettings'
 import { HubSyncSettings } from '../features/account/HubSyncSettings'
@@ -12,6 +13,7 @@ import {
   adminSections,
   findAdminSection,
 } from '../features/account/adminSections'
+import { Button } from '../components/Button'
 
 export function AdminPage() {
   const { session } = useSession()
@@ -31,8 +33,9 @@ export function AdminPage() {
 
   return (
     <div className="page settings-page">
-      <PageBreadcrumb
-        current={title}
+      <PageHeader
+        title={title}
+        titleRef={heading}
         parent={
           userId
             ? { label: 'Users', to: '/admin/users', compactLabel: 'All users' }
@@ -41,9 +44,6 @@ export function AdminPage() {
             : undefined
         }
       />
-      <h1 className="page-title" ref={heading} tabIndex={-1}>
-        {title}
-      </h1>
       <div
         className={
           section ? 'settings-layout settings-layout--section' : 'settings-layout'
@@ -91,18 +91,16 @@ function InstanceSettings() {
       <h2 id="instance-heading">
         <label htmlFor="instance-name">Instance name</label>
       </h2>
-      {name.isPending && <p role="status">Loading instance name…</p>}
+      {name.isPending && (
+        <StateMessage kind="loading" inset message="Loading instance name…" />
+      )}
       {name.isError && (
-        <>
-          <p className="account-error" role="alert">{name.error.message}</p>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => void name.refetch()}
-          >
-            Try again
-          </button>
-        </>
+        <StateMessage
+          kind="error"
+          inset
+          error={name.error}
+          onRetry={() => void name.refetch()}
+        />
       )}
       {name.data !== undefined && (
         <form className="account-form instance-name-form" onSubmit={submit}>
@@ -121,9 +119,11 @@ function InstanceSettings() {
             Use up to 80 characters. Leave it blank to use the default CoreGrind
             branding.
           </p>
-          <button type="submit" className="primary-button" disabled={!canSave}>
-            {save.isPending ? 'Saving…' : 'Save name'}
-          </button>
+          <div className="button-row">
+            <Button type="submit" variant="primary" disabled={!canSave}>
+              {save.isPending ? 'Saving…' : 'Save name'}
+            </Button>
+          </div>
           {save.isSuccess && <p role="status">Instance name saved.</p>}
           {save.error && (
             <p className="account-error" role="alert">{save.error.message}</p>

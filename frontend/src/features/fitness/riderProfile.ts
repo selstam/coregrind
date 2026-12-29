@@ -176,7 +176,7 @@ export function riderProfileOption(
         // Unscored references read lighter than the rider types.
         ...(axis.reference && { color: theme.muted }),
       })),
-      axisName: { ...text, fontSize: 11 },
+      axisName: { ...text, fontSize: 12 },
       axisLine: { lineStyle: { color: theme.border } },
       splitLine: { lineStyle: { color: theme.border } },
       splitArea: { show: false },

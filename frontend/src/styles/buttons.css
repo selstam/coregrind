@@ -1,0 +1,158 @@
+/* Every button style. Feature stylesheets may place buttons, but not change their size or look. */
+.column-sort {
+  justify-self: start;
+  min-height: 36px;
+  padding: var(--cg-space-4) var(--cg-space-8);
+  border: 0;
+  border-radius: var(--cg-radius-control);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.column-sort:hover,
+.column-sort:focus-visible {
+  color: var(--cg-text-primary);
+  background: var(--cg-surface-raised);
+}
+.column-sort:focus-visible {
+  outline: 2px solid var(--cg-focus-ring);
+  outline-offset: 2px;
+}
+@media (any-pointer: coarse) {
+  .column-sort {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--cg-space-8);
+  min-width: min-content;
+  min-height: 44px;
+  padding: var(--cg-space-8) var(--cg-space-16);
+  border: 1px solid transparent;
+  border-radius: var(--cg-radius-control);
+  background: transparent;
+  color: var(--cg-text-primary);
+  font-size: var(--cg-font-size-secondary);
+  font-weight: 600;
+  line-height: 1.25;
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.button--large {
+  min-height: 52px;
+  font-size: var(--cg-font-size-body);
+  font-weight: 700;
+}
+.button--primary {
+  border-color: var(--cg-color-primary);
+  background: var(--cg-color-primary);
+  color: var(--cg-color-on-primary);
+}
+.button--secondary {
+  border-color: var(--cg-border-strong);
+  background: var(--cg-surface-panel);
+}
+.button--text {
+  padding-inline: 0;
+  color: var(--cg-color-primary);
+}
+.button--danger {
+  border-color: var(--cg-status-error);
+  background: var(--cg-surface-panel);
+  color: var(--cg-status-error);
+}
+.button--danger.button--confirm {
+  background: var(--cg-status-error);
+  color: var(--cg-status-on-error);
+}
+.button:is(.button--secondary, .button--danger:not(.button--confirm)):hover:enabled,
+a.button--secondary:hover {
+  background: var(--cg-surface-raised);
+}
+.button--text:hover:enabled {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+.button:focus-visible {
+  outline: 2px solid var(--cg-focus-ring);
+  outline-offset: 3px;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+.button:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+/* The training screen, its dialogs and the bar that returns to it keep their own, larger controls. */
+:is(.training-session-page, .training-return, .dialog--training) .button {
+  min-height: 48px;
+  font-size: var(--cg-font-size-body);
+  font-weight: 650;
+}
+/* Menu and other icon-only buttons in those dialogs. */
+.dialog--training .dialog__body button {
+  min-width: 48px;
+  min-height: 48px;
+}
+.training-controls .training-play {
+  min-width: 170px;
+  min-height: 56px;
+  font-size: var(--cg-font-size-card-title);
+}
+@media (max-width: 480px) {
+  .training-controls .training-play {
+    min-width: min-content;
+    padding-inline: var(--cg-space-8);
+    white-space: normal;
+    font-size: var(--cg-font-size-body);
+  }
+}
+
+/* Icon-only buttons are not Button components and keep the look of their surroundings. */
+.icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4em;
+  min-height: 44px;
+  padding: var(--cg-space-8) var(--cg-space-12);
+  border: 1px solid var(--cg-border-strong);
+  border-radius: var(--cg-radius-control);
+  background: var(--cg-surface-panel);
+  color: var(--cg-text-primary);
+  font-size: var(--cg-font-size-small);
+  font-weight: 600;
+  text-align: center;
+  cursor: pointer;
+}
+.icon-button:hover {
+  background: var(--cg-surface-raised);
+}
+
+/* The buttons that end a dialog or form. In the markup, Cancel or Back comes first and the main action last. */
+.button-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--cg-space-8);
+}
+@media (max-width: 640px) {
+  .button-row {
+    flex-flow: column-reverse;
+    align-items: stretch;
+    width: 100%;
+  }
+}

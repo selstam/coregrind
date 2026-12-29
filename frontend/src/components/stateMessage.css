@@ -1,0 +1,47 @@
+.state-message {
+  display: grid;
+  gap: var(--cg-space-12);
+  justify-items: start;
+  padding: var(--cg-card-padding);
+  border: 1px solid var(--cg-border);
+  border-radius: var(--cg-radius-card);
+  background: var(--cg-surface-panel);
+  color: var(--cg-text-secondary);
+}
+.state-message--inset {
+  padding: 0;
+  border: 0;
+  background: none;
+}
+:is(h2, h3, header) + .state-message--inset {
+  margin-block-start: var(--cg-space-8);
+}
+/* The selectors outrank page-wide heading and paragraph styles such as .workout-studio h2. */
+.state-message .state-message__title {
+  margin: 0;
+  color: var(--cg-text-primary);
+  font-size: var(--cg-font-size-card-title);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.state-message--inset .state-message__title {
+  font-size: var(--cg-font-size-body);
+}
+.state-message .state-message__title + p {
+  margin-block-start: calc(-1 * var(--cg-space-8));
+}
+.state-message p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+.state-message--error > p {
+  color: var(--cg-status-error);
+}
+.state-message__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cg-space-8);
+}
+.state-message .state-message__note {
+  color: var(--cg-text-secondary);
+}

@@ -133,6 +133,30 @@ public static partial class LibraryEndpoints
         }
         if (minSeconds is not null) query = query.Where(e => e.DurationSeconds >= minSeconds);
         if (maxSeconds is not null) query = query.Where(e => e.DurationSeconds < maxSeconds);
+        var total = await query.CountAsync(ct);
+        if (sort is "tssAsc" or "tssDesc" or "ifAsc" or "ifDesc")
+        {
+            var all = await query.ToListAsync(ct);
+            var ftp = await db.RiderProfiles.AsNoTracking().Where(profile => profile.UserId == user)
+                .Select(profile => profile.Values.FtpWatts).SingleOrDefaultAsync(ct);
+            var metrics = all.Select(entry => (Entry: entry, Metrics: EstimateCatalogMetrics(entry.DefinitionJson, ftp))).ToList();
+            IOrderedEnumerable<(LibraryEntry Entry, (double? Tss, double? If) Metrics)> metricOrder = sort switch
+            {
+                "tssDesc" => metrics.OrderBy(row => row.Metrics.Tss is null).ThenByDescending(row => row.Metrics.Tss),
+                "ifAsc" => metrics.OrderBy(row => row.Metrics.If is null).ThenBy(row => row.Metrics.If),
+                "ifDesc" => metrics.OrderBy(row => row.Metrics.If is null).ThenByDescending(row => row.Metrics.If),
+                _ => metrics.OrderBy(row => row.Metrics.Tss is null).ThenBy(row => row.Metrics.Tss),
+            };
+            var pageRows = metricOrder.ThenBy(row => row.Entry.Id).Skip(offset ?? 0).Take(20)
+                .Select(row => row.Entry).ToList();
+            var metricIds = pageRows.Select(e => e.Id).ToArray();
+            var metricPublications = kind == "workout" && deleted != true
+                ? await PublicWorkouts(db).Where(w => w.OriginalId.HasValue && metricIds.Contains(w.OriginalId.Value))
+                    .ToDictionaryAsync(w => w.OriginalId!.Value, w => w.PublicationId, ct)
+                : new Dictionary<Guid, Guid>();
+            return Results.Ok(new { items = pageRows.Select(e => Response(e,
+                metricPublications.TryGetValue(e.Id, out var publication) ? publication : null)), total, offset = offset ?? 0, pageSize = 20 });
+        }
         var sorted = sort switch
         {
             "nameDesc" => query.OrderByDescending(e => e.NormalizedName),
@@ -140,7 +164,6 @@ public static partial class LibraryEndpoints
             "durationDesc" => query.OrderByDescending(e => e.DurationSeconds),
             _ => query.OrderBy(e => e.NormalizedName)
         };
-        var total = await query.CountAsync(ct);
         var entries = await sorted.ThenBy(e => e.Id).Skip(offset ?? 0).Take(20).ToListAsync(ct);
         var ids = entries.Select(e => e.Id).ToArray();
         var published = kind == "workout" && deleted != true
@@ -148,6 +171,19 @@ public static partial class LibraryEndpoints
             : new Dictionary<Guid, Guid>();
         return Results.Ok(new { items = entries.Select(e => Response(e, published.TryGetValue(e.Id, out var publication) ? publication : null)),
             total, offset = offset ?? 0, pageSize = 20 });
+    }
+
+    private static (double? Tss, double? If) EstimateCatalogMetrics(string json, double? ftp)
+    {
+        try
+        {
+            var document = WorkoutJson.Read(json);
+            if (document is null) return (null, null);
+            var estimate = WorkoutCatalogMetrics.Estimate(WorkoutCompiler.Compile(document), ftp);
+            return (estimate.TrainingStressScore, estimate.IntensityFactor);
+        }
+        catch (ArgumentException) { return (null, null); }
+        catch (System.Text.Json.JsonException) { return (null, null); }
     }
 
     private static async Task<IResult> ListTags(HttpContext context, AccountDbContext db, CancellationToken ct)

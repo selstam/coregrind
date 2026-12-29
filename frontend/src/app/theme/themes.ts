@@ -34,13 +34,13 @@ export interface ThemeTokens {
   'status-success': Color
   'status-warning': Color
   'status-error': Color
+  'status-on-error': Color
   'status-information': Color
   'status-idle': Color
   'status-erg-active': Color
   overlay: Color
   shadow: Color
   'telemetry-power': Color
-  'telemetry-activity-power': Color
   'telemetry-target-power': Color
   'telemetry-heart-rate': Color
   'telemetry-cadence': Color
@@ -82,13 +82,13 @@ function variant(mode: ThemeMode, palette: Palette): Readonly<ThemeTokens> {
     'status-success': dark ? '#4ADE80' : '#166534',
     'status-warning': dark ? '#FBBF24' : '#92400E',
     'status-error': dark ? '#FCA5A5' : '#B91C1C',
+    'status-on-error': dark ? '#151719' : '#FFFFFF',
     'status-information': palette['color-secondary'],
     'status-idle': palette['text-muted'],
     'status-erg-active': dark ? '#FDE047' : '#805500',
     overlay: dark ? '#00000099' : '#10182066',
     shadow: '#00000033',
     'telemetry-power': dark ? '#EAB308' : '#854D0E',
-    'telemetry-activity-power': dark ? '#C3F451' : '#526D0A',
     'telemetry-target-power': dark ? '#94A3B8' : '#475569',
     'telemetry-heart-rate': dark ? '#F87171' : '#B91C1C',
     'telemetry-cadence': dark ? '#38BDF8' : '#0369A1',

@@ -10,6 +10,8 @@ import {
 import { calendarKey } from '../../api/calendar'
 import { displayDate, mondayOf } from '../calendar/calendarDates'
 import { scheduleName } from '../calendar/scheduleName'
+import { Button } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
 
 export function ActivityCalendarLink({ owner, id }: { owner: string; id: string }) {
   const client = useQueryClient()
@@ -39,7 +41,7 @@ export function ActivityCalendarLink({ owner, id }: { owner: string; id: string 
   return (
     <section className="profile-card" aria-label="Calendar link">
       <h2>Training calendar</h2>
-      {status.error && <p role="alert">{status.error.message}</p>}
+      {status.error && <StateMessage kind="error" inset error={status.error} onRetry={() => void status.refetch()} />}
       {link?.entry && (
         <p>Completed <Link to={`/calendar?week=${mondayOf(link.entry.date)}`}>{scheduleName(link.entry.name)}</Link>.</p>
       )}
@@ -61,14 +63,16 @@ export function ActivityCalendarLink({ owner, id }: { owner: string; id: string 
               </select>
             </label>
           )}
-          {link.candidates.length === 1 ? (
-            <button type="button" className="primary-button" disabled={choice.isPending}
-              onClick={() => choice.mutate(link.candidates[0])}>Yes, complete it</button>
-          ) : (
-            <button type="submit" className="primary-button" disabled={!selected || choice.isPending}>Yes, complete it</button>
-          )}
-          <button type="button" className="secondary-button" disabled={choice.isPending}
-            onClick={() => choice.mutate(null)}>No, leave it unplanned</button>
+          <div className="button-row">
+            <Button type="button" variant="secondary" disabled={choice.isPending}
+              onClick={() => choice.mutate(null)}>No, leave it unplanned</Button>
+            {link.candidates.length === 1 ? (
+              <Button type="button" variant="primary" disabled={choice.isPending}
+                onClick={() => choice.mutate(link.candidates[0])}>Yes, complete it</Button>
+            ) : (
+              <Button type="submit" variant="primary" disabled={!selected || choice.isPending}>Yes, complete it</Button>
+            )}
+          </div>
         </form>
       )}
       {link?.state === 'choice' && (
@@ -91,14 +95,18 @@ export function ActivityCalendarLink({ owner, id }: { owner: string; id: string 
                   ))}
                 </select>
               </label>
-              <button type="submit" className="primary-button" disabled={!selected || choice.isPending}>
-                Link activity
-              </button>
             </>
           ) : <p>The scheduled workouts for this activity are no longer available.</p>}
-          <button type="button" className="secondary-button" disabled={choice.isPending} onClick={() => choice.mutate(null)}>
-            Leave unplanned
-          </button>
+          <div className="button-row">
+            <Button type="button" variant="secondary" disabled={choice.isPending} onClick={() => choice.mutate(null)}>
+              Leave unplanned
+            </Button>
+            {link.candidates.length > 0 && (
+              <Button type="submit" variant="primary" disabled={!selected || choice.isPending}>
+                Link activity
+              </Button>
+            )}
+          </div>
         </form>
       )}
       {linkError && <p role="alert">{linkError.message}</p>}

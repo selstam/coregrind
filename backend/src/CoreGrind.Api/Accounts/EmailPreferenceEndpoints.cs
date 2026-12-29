@@ -7,7 +7,7 @@ namespace CoreGrind.Api.Accounts;
 public static class EmailPreferenceEndpoints
 {
     private static readonly string[] OptionalCategories =
-        [EmailPreferenceCategories.TrainingMilestones, "trainingReminders", "coreGrindNews"];
+        [EmailPreferenceCategories.TrainingMilestones, EmailPreferenceCategories.TrainingReminders, "coreGrindNews"];
 
     public static void MapEmailPreferenceEndpoints(this RouteGroupBuilder accounts)
     {
@@ -27,7 +27,8 @@ public static class EmailPreferenceEndpoints
             new EmailPreferenceValue("accountSecurity", true),
             new EmailPreferenceValue(EmailPreferenceCategories.TrainingMilestones,
                 saved.GetValueOrDefault(EmailPreferenceCategories.TrainingMilestones, true)),
-            new EmailPreferenceValue("trainingReminders", saved.GetValueOrDefault("trainingReminders", true)),
+            new EmailPreferenceValue(EmailPreferenceCategories.TrainingReminders,
+                saved.GetValueOrDefault(EmailPreferenceCategories.TrainingReminders, true)),
             new EmailPreferenceValue("coreGrindNews", saved.GetValueOrDefault("coreGrindNews", true))));
     }
 
@@ -55,6 +56,7 @@ public static class EmailPreferenceEndpoints
 internal static class EmailPreferenceCategories
 {
     public const string TrainingMilestones = "trainingMilestones";
+    public const string TrainingReminders = "trainingReminders";
 }
 
 public sealed record EmailPreferenceRequest(string? Category, bool? Enabled);

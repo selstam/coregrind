@@ -23,11 +23,12 @@ import {
 import { BrandLogo } from '../../components/BrandLogo'
 import { themeStore } from '../../app/theme/bootstrap'
 import { useSession } from '../account/SessionProvider'
-import { Modal } from '../workouts/StudioShared'
+import { Dialog } from '../../components/Dialog'
 import { sessionRuntime } from './runtime'
 import { TrainingGraphs } from './TrainingGraphs'
 import { formatDockPowerTarget } from './presentation'
 import { CoachingOverlay } from './CoachingOverlay'
+import { StageMessage } from './StageMessage'
 import {
   isWorkoutMessageSize,
   workoutMessageSizeLabels,
@@ -57,6 +58,9 @@ import {
   freeRideErgStepWatts,
 } from './freeRideErg'
 import { exportLocalSession, type TrainingPreferences } from './storage'
+import { Button, ButtonLink } from '../../components/Button'
+import { Minus, Plus } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 export const useTrainingRuntime = () =>
   useSyncExternalStore(sessionRuntime.subscribe, sessionRuntime.getSnapshot)
@@ -98,11 +102,11 @@ export function TrainingShell() {
               : runtime.progress.status}{' '}
             · {formatDuration(runtime.progress.activeSeconds)}
           </span>
-          <Link className="primary-button" to="/training">
+          <ButtonLink variant="primary" to="/training">
             {isFinalSession(runtime.progress.status)
               ? 'View summary'
               : 'Return to session'}
-          </Link>
+          </ButtonLink>
         </aside>
       )}
     </>
@@ -141,7 +145,15 @@ function Metric({
         live ? 'training-metric training-metric--live' : 'training-metric'
       }
     >
-      <span className="training-metric__label">{label}</span>
+      <span
+        className={
+          label.length > 8
+            ? 'training-metric__label training-metric__label--long'
+            : 'training-metric__label'
+        }
+      >
+        {label}
+      </span>
       <div>
         <span className="training-metric__value">
           <strong>{value}</strong>
@@ -218,7 +230,7 @@ function TrainerControls({
             }
             onClick={() => step(-1)}
           >
-            {'−'}
+            <Icon icon={Minus} size="training" />
           </button>
           <strong aria-live="polite">
             {target} W<small>ERG</small>
@@ -231,7 +243,7 @@ function TrainerControls({
             }
             onClick={() => step(1)}
           >
-            +
+            <Icon icon={Plus} size="training" />
           </button>
         </div>
       )}
@@ -262,7 +274,6 @@ function CommunityCopyNotice({ expiresAt }: { expiresAt: number }) {
 
 export function TrainingPage() {
   const dock = useRef<HTMLElement>(null)
-  const pauseButton = useRef<HTMLButtonElement>(null)
   const runtime = useTrainingRuntime(),
     { session, loading, error: accountError } = useSession(),
     navigate = useNavigate()
@@ -332,9 +343,9 @@ export function TrainingPage() {
       <main className="training-session-page">
         <h1>Session retained for its original account</h1>
         <p>Sign in with the account that prepared this workout to continue.</p>
-        <Link className="primary-button" to="/login">
+        <ButtonLink variant="primary" to="/login">
           Sign in
-        </Link>
+        </ButtonLink>
         <Link to="/">Dashboard</Link>
       </main>
     )
@@ -342,39 +353,42 @@ export function TrainingPage() {
     p = runtime.progress,
     current = p.current,
     freeRide = record.snapshot.workout === null
-  if (isFinalSession(p.status))
+  if (isFinalSession(p.status)) {
+    const closeSummary = (
+      <Button
+        variant="primary"
+        onClick={() => {
+          setError('')
+          void sessionRuntime
+            .close()
+            .then(() => navigate('/rides'))
+            .catch((e: Error) => setError(e.message))
+        }}
+      >
+        Close summary
+      </Button>
+    )
     return (
       <main className="training-summary-page">
-        {runtime.ergError && (
-          <p className="studio-error" role="alert">
-            {runtime.ergError}
-          </p>
-        )}
         <SavedActivityPanel
           key={record.id}
+          closeAction={closeSummary}
+          closeError={error}
+          notice={
+            runtime.ergError && (
+              <p className="studio-error" role="alert">
+                {runtime.ergError}
+              </p>
+            )
+          }
           record={sessionRuntime.currentRecord()!}
           storageError={runtime.error}
           saving={!isFinalSession(record.snapshot.status)}
           onRetry={() => sessionRuntime.persist()}
         />
-        <button
-          className="primary-button"
-          onClick={() => {
-            void sessionRuntime
-              .close()
-              .then(() => navigate('/rides'))
-              .catch((e: Error) => setError(e.message))
-          }}
-        >
-          Close summary
-        </button>
-        {error && (
-          <p className="studio-error" role="alert">
-            {error}
-          </p>
-        )}
       </main>
     )
+  }
   const fraction = current
     ? (p.activeSeconds - current.offsetSeconds) /
       current.interval.durationSeconds!
@@ -546,12 +560,12 @@ export function TrainingPage() {
             ) : null}
             {record.mode === 'manual' && <span>Manual · Sensors ignored</span>}
             {record.mode !== 'manual' && (
-              <button
-                className="secondary-button"
+              <Button
+                variant="secondary"
                 onClick={() => setSensors(true)}
               >
                 Sensors
-              </button>
+              </Button>
             )}
           </div>
         </header>
@@ -585,20 +599,22 @@ export function TrainingPage() {
             <p>{runtime.error || error}</p>
             {runtime.error && (
               <>
-                <button
+                <Button
+                  variant="secondary"
                   onClick={() => {
                     void sessionRuntime.persist()
                   }}
                 >
                   Retry storage
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="secondary"
                   onClick={() =>
                     exportLocalSession(sessionRuntime.currentRecord()!)
                   }
                 >
                   Export recording
-                </button>
+                </Button>
               </>
             )}
           </div>
@@ -733,14 +749,62 @@ export function TrainingPage() {
             {`Grade guide ${gradePercent.toFixed(1)}%`}
           </p>
         )}
-        {record.preferences.graph && (
-          <TrainingGraphs
-            snapshot={record.snapshot}
-            elapsed={p.activeSeconds}
-            durationSeconds={p.durationSeconds}
-            telemetry={record.telemetry}
-          />
-        )}
+        <div className="training-stage">
+          {record.preferences.graph && (
+            <TrainingGraphs
+              snapshot={record.snapshot}
+              elapsed={p.activeSeconds}
+              durationSeconds={p.durationSeconds}
+              telemetry={record.telemetry}
+            />
+          )}
+          {p.status === 'ready' && (
+            <StageMessage content="ready">
+              <strong>Ready when you are!</strong>
+            </StageMessage>
+          )}
+          {p.status === 'starting' && (
+            <StageMessage
+              countdown
+              live="assertive"
+              content={String(p.resuming)}
+            >
+              {p.resuming && (
+                <span className="training-countdown__label">Resuming</span>
+              )}
+              {p.countdownSeconds}
+            </StageMessage>
+          )}
+          {p.status === 'paused' && (
+            <StageMessage
+              live="polite"
+              content={`${p.pauseReason}|${record.preferences.autoPause}`}
+            >
+              <strong>
+                {p.pauseReason === 'ftpFreeSpin' ? 'Free spin paused' : 'Paused'}
+              </strong>
+              <span>
+                {p.pauseReason === 'autoPause'
+                  ? record.preferences.autoPause
+                    ? 'Pedaling stopped. Pedal again or press Resume.'
+                    : 'Pedaling stopped. Press Resume when you’re ready.'
+                  : p.pauseReason === 'ftpFreeSpin'
+                    ? 'Resume free spin or finish and save your FTP test.'
+                    : p.pauseReason === 'recovered'
+                      ? 'Recovered checkpoint · resume when ready.'
+                      : freeRide
+                        ? 'Ride timing is paused.'
+                        : 'Time and coaching are paused.'}
+              </span>
+            </StageMessage>
+          )}
+          {p.status === 'running' && (
+            <CoachingOverlay
+              size={record.preferences.messageSize}
+              prompt={record.preferences.coaching ? p.prompt : undefined}
+            />
+          )}
+        </div>
         {scoredEffort && (
           <p>
             Test average{' '}
@@ -773,46 +837,6 @@ export function TrainingPage() {
               : `Heart-rate limit ${Math.round(p.heartRateLimitBpm)} bpm · the power target follows your heart rate`}
           </p>
         )}
-        {p.status === 'ready' && (
-          <div className="training-state-overlay training-coaching">
-            <strong>Ready when you are!</strong>
-          </div>
-        )}
-        {p.status === 'starting' && (
-          <div
-            className="training-state-overlay training-countdown"
-            role="status"
-            aria-live="assertive"
-          >
-            {p.resuming && (
-              <span className="training-countdown__label">Resuming</span>
-            )}
-            {p.countdownSeconds}
-          </div>
-        )}
-        {p.status === 'paused' && (
-          <div
-            className="training-state-overlay training-coaching"
-            role="status"
-          >
-            <strong>
-              {p.pauseReason === 'ftpFreeSpin' ? 'Free spin paused' : 'Paused'}
-            </strong>
-            <span>
-              {p.pauseReason === 'autoPause'
-                ? record.preferences.autoPause
-                  ? 'Pedaling stopped. Pedal again or press Resume.'
-                  : 'Pedaling stopped. Press Resume when you’re ready.'
-                : p.pauseReason === 'ftpFreeSpin'
-                  ? 'Resume free spin or finish and save your FTP test.'
-                  : p.pauseReason === 'recovered'
-                    ? 'Recovered checkpoint · resume when ready.'
-                    : freeRide
-                      ? 'Ride timing is paused.'
-                      : 'Time and coaching are paused.'}
-            </span>
-          </div>
-        )}
         {burst && (
           <DockCheerSwarm key={burst.key} dock={dock} count={burst.count} />
         )}
@@ -840,7 +864,7 @@ export function TrainingPage() {
                     .catch((e: Error) => setError(e.message))
                 }}
               >
-                {'−'}
+                <Icon icon={Minus} size="training" />
               </button>
               <strong>
                 {p.intensityPercent}%<small>INTENSITY</small>
@@ -859,13 +883,14 @@ export function TrainingPage() {
                     .catch((e: Error) => setError(e.message))
                 }}
               >
-                +
+                <Icon icon={Plus} size="training" />
               </button>
             </div>
           )}
           {p.status === 'ready' && (
-            <button
-              className="primary-button training-play"
+            <Button
+              variant="primary"
+              className="training-play"
               disabled={
                 busy || !!runtime.error || record.snapshot.ftpWatts === null
               }
@@ -874,11 +899,12 @@ export function TrainingPage() {
               }}
             >
               {freeRide ? 'Start ride' : 'Start workout'}
-            </button>
+            </Button>
           )}
           {p.status === 'starting' && (
-            <button
-              className="secondary-button training-play"
+            <Button
+              variant="secondary"
+              className="training-play"
               disabled={busy}
               onClick={() => {
                 if (freeRide && !p.resuming) void discard(true)
@@ -886,61 +912,62 @@ export function TrainingPage() {
               }}
             >
               {freeRide && !p.resuming ? 'Cancel ride' : 'Cancel countdown'}
-            </button>
+            </Button>
           )}
           {p.status === 'running' && (
-            <button
-              ref={pauseButton}
-              className="primary-button training-play"
+            <Button
+              variant="primary"
+              className="training-play"
               disabled={busy}
               onClick={() => {
                 void command('pause')
               }}
             >
               Pause
-            </button>
+            </Button>
           )}
           {p.status === 'paused' && (
-            <button
-              className="primary-button training-play"
+            <Button
+              variant="primary"
+              className="training-play"
               disabled={busy || !!runtime.error}
               onClick={() => {
                 void command('resume')
               }}
             >
               {p.pauseReason === 'ftpFreeSpin' ? 'Resume free spin' : 'Resume'}
-            </button>
+            </Button>
           )}
           <div className="studio-actions">
             {p.status !== 'starting' && (
-              <button onClick={() => setSettings(true)}>Settings</button>
+              <Button variant="secondary" onClick={() => setSettings(true)}>Settings</Button>
             )}
             {p.inScoredRamp && p.status === 'running' && (
-              <button onClick={() => void command('endRamp')}>End test</button>
+              <Button variant="secondary" onClick={() => void command('endRamp')}>End test</Button>
             )}
             {p.pauseReason === 'ftpFreeSpin' && (
-              <button
-                className="secondary-button"
+              <Button
+                variant="secondary"
                 disabled={busy}
                 onClick={() => void command('end')}
               >
                 Finish and save
-              </button>
+              </Button>
             )}
             {(freeRide || p.inRampFreeSpin) && p.status === 'running' && (
-              <button onClick={() => setQuit('quit')}>Finish ride</button>
+              <Button variant="secondary" onClick={() => setQuit('quit')}>Finish ride</Button>
             )}
             {p.status === 'paused' && p.pauseReason !== 'ftpFreeSpin' && (
               <>
-                <button onClick={() => setQuit('quit')}>
+                <Button variant="secondary" onClick={() => setQuit('quit')}>
                   {freeRide || p.inRampFreeSpin ? 'Finish ride' : 'Quit'}
-                </button>
+                </Button>
               </>
             )}
             {p.status === 'ready' && (
-              <button disabled={busy} onClick={() => void discard(true)}>
+              <Button variant="secondary" disabled={busy} onClick={() => void discard(true)}>
                 {freeRide ? 'Cancel ride' : 'Cancel workout'}
-              </button>
+              </Button>
             )}
           </div>
         </div>
@@ -953,14 +980,6 @@ export function TrainingPage() {
             />
             <span>{formatDuration(p.durationSeconds)} total</span>
           </div>
-        )}
-        {p.status === 'running' && (
-          <CoachingOverlay
-            dock={dock}
-            pauseButton={pauseButton}
-            size={record.preferences.messageSize}
-            prompt={record.preferences.coaching ? p.prompt : undefined}
-          />
         )}
       </section>
       {settings && (
@@ -980,57 +999,66 @@ export function TrainingPage() {
         />
       )}
       {sensors && (
-        <Modal
+        <Dialog
           title="Devices & sensors"
-          className="device-workout-dialog"
-          onCancel={() => setSensors(false)}
+          size="wide"
+          controls="training"
+          onClose={() => setSensors(false)}
         >
           <p className="studio-muted">
             Opening this panel keeps the current workout state. Use Pause before
             changing sensors if you need a break.
           </p>
           <DevicePanel
+            controls="training"
             weightKg={record.snapshot.weightKg}
             unitSystem={record.preferences.unitSystem}
           />
-          <button className="primary-button" onClick={() => setSensors(false)}>
-            Done
-          </button>
-        </Modal>
+          <div className="button-row">
+            <Button variant="primary" onClick={() => setSensors(false)}>
+              Done
+            </Button>
+          </div>
+        </Dialog>
       )}
       {p.pauseReason === 'ftpFreeSpin' &&
         closedFtpPromptAt !== p.activeSeconds &&
         !quit &&
         !settings && (
-          <Modal
+          <Dialog
             title="Finish FTP test?"
-            onCancel={() => setClosedFtpPromptAt(p.activeSeconds)}
+            size="small"
+            controls="training"
+            onClose={() => setClosedFtpPromptAt(p.activeSeconds)}
           >
             <p>Free spin is paused. Your scored ramp has ended.</p>
-            <div className="studio-actions">
-              <button
+            <div className="button-row">
+              <Button
+                variant="secondary"
                 disabled={busy || !!runtime.error}
                 onClick={() => void command('resume')}
               >
                 Resume free spin
-              </button>
-              <button
-                className="primary-button"
+              </Button>
+              <Button
+                variant="primary"
                 disabled={busy}
                 onClick={() => void command('end')}
               >
                 Finish and save
-              </button>
+              </Button>
             </div>
             {error && (
               <p className="studio-error" role="alert">
                 {error}
               </p>
             )}
-          </Modal>
+          </Dialog>
         )}
       {quit && (
-        <Modal
+        // The key opens the second question as a new dialog, so focus starts on Cancel again.
+        <Dialog
+          key={quit}
           title={
             quit === 'discard'
               ? 'Discard local recording?'
@@ -1038,7 +1066,10 @@ export function TrainingPage() {
                 ? 'Finish this ride?'
                 : 'End this workout?'
           }
-          onCancel={() => {
+          // Its three buttons need the extra width to share a row.
+          size={quit === 'quit' && !freeRide && !p.inRampFreeSpin ? 'medium' : 'small'}
+          controls="training"
+          onClose={() => {
             if (!busy) setQuit(null)
           }}
         >
@@ -1049,14 +1080,23 @@ export function TrainingPage() {
                 ? 'Save the ride and its recorded sensor data to Rides.'
                 : 'Save your progress as an unfinished ride, or return to the paused workout.'}
           </p>
-          <div className="studio-actions">
-            <button disabled={busy} onClick={() => setQuit(null)}>
+          <div className="button-row">
+            <Button variant="secondary" disabled={busy} onClick={() => setQuit(null)}>
               Cancel
-            </button>
+            </Button>
             {quit === 'quit' ? (
               <>
-                <button
-                  className="primary-button"
+                {p.status === 'paused' && (
+                  <Button
+                    variant="danger"
+                    disabled={busy}
+                    onClick={() => setQuit('discard')}
+                  >
+                    End and discard activity
+                  </Button>
+                )}
+                <Button
+                  variant="primary"
                   disabled={busy}
                   onClick={() => {
                     setQuit(null)
@@ -1066,30 +1106,22 @@ export function TrainingPage() {
                   {freeRide || p.inRampFreeSpin
                     ? 'Save ride'
                     : 'End and save activity'}
-                </button>
-                {p.status === 'paused' && (
-                  <button
-                    className="secondary-button"
-                    disabled={busy}
-                    onClick={() => setQuit('discard')}
-                  >
-                    End and discard activity
-                  </button>
-                )}
+                </Button>
               </>
             ) : (
-              <button
-                className="primary-button"
+              <Button
+                variant="danger"
+                confirm
                 disabled={busy}
                 onClick={() => {
                   void discard()
                 }}
               >
                 Discard recording
-              </button>
+              </Button>
             )}
           </div>
-        </Modal>
+        </Dialog>
       )}
     </main>
   )
@@ -1122,9 +1154,11 @@ export function DockSettings({
       .catch((e: Error) => setError(e.message))
   }
   return (
-    <Modal
+    <Dialog
       title={freeRide ? 'Ride settings' : 'Workout settings'}
-      onCancel={onClose}
+      size="medium"
+      controls="training"
+      onClose={onClose}
     >
       <p>These settings are saved with this session.</p>
       {!freeRide && allowTrainer && (
@@ -1143,13 +1177,14 @@ export function DockSettings({
         </label>
       )}
       {freeRideErg && (
-        <button
+        <Button
+          variant="secondary"
           type="button"
           disabled={freeRideErg.disabled}
           onClick={freeRideErg.toggle}
         >
           {freeRideErg.enabled ? 'Disable ERG' : 'Enable ERG'}
-        </button>
+        </Button>
       )}
       {allowTrainer && (
         <label className="training-setting">
@@ -1187,7 +1222,7 @@ export function DockSettings({
         />
         Show cheer animation
       </label>
-      <label className="training-setting">
+      <label className="training-setting training-setting--value">
         Number size
         <select
           value={preferences.metricSize}
@@ -1204,7 +1239,7 @@ export function DockSettings({
         </select>
       </label>
       {!freeRide && (
-        <label className="training-setting">
+        <label className="training-setting training-setting--value">
           Message size
           <select
             value={preferences.messageSize}
@@ -1221,7 +1256,7 @@ export function DockSettings({
           </select>
         </label>
       )}
-      <label className="training-setting">
+      <label className="training-setting training-setting--value">
         Volume
         <input
           type="range"
@@ -1232,7 +1267,7 @@ export function DockSettings({
           onChange={(e) => update({ volume: Number(e.target.value) })}
         />
       </label>
-      <label className="training-setting">
+      <label className="training-setting training-setting--value">
         Dock position
         <select
           value={preferences.position}
@@ -1249,9 +1284,11 @@ export function DockSettings({
           {error}
         </p>
       )}
-      <button className="primary-button" onClick={onClose}>
-        Done
-      </button>
-    </Modal>
+      <div className="button-row">
+        <Button variant="primary" onClick={onClose}>
+          Done
+        </Button>
+      </div>
+    </Dialog>
   )
 }

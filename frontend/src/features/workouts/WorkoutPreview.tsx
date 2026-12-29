@@ -7,6 +7,9 @@ import {
 } from '@coregrind/workout-core'
 import { WorkoutProfile, WorkoutStats, usePlan } from './WorkoutProfile'
 import { formatIntervalPower } from './intervalDisplay'
+import { Button } from '../../components/Button'
+import { ChevronDown } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 function IntervalSummary({
   step,
@@ -27,6 +30,7 @@ function IntervalSummary({
             ? ' · Free ride'
             : ''}
         {step.cadenceRpm ? ` · ${formatTarget(step.cadenceRpm)}` : ''}
+        <Icon icon={ChevronDown} className="expand-icon" />
       </summary>
       {step.description && (
         <p className="studio-description">{step.description}</p>
@@ -99,12 +103,13 @@ export function WorkoutPreview({
         >
           <div className="studio-heading">
             <h2>Selected interval</h2>
-            <button
+            <Button
+              variant="secondary"
               type="button"
               onClick={() => setSelectedOccurrenceKey(undefined)}
             >
               Clear selection
-            </button>
+            </Button>
           </div>
           <p className="studio-muted">
             Starts at {formatDuration(selectedOccurrence.offsetSeconds)}

@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query'
 import { activePlanKey, calendarWeekKey, fetchActivePlan, fetchCalendarWeek } from '../api/calendar'
 import { PlanDayChart } from '../features/plans/PlanComponents'
 import { dashboardPlanTarget, type dashboardActivities } from '../features/training/dashboardActivities'
+import { StateMessage } from '../components/StateMessage'
 
 const emptyWeekMessages = [
   'Your bike is waiting. Let’s give it something to do.',
@@ -24,13 +25,13 @@ function WeekMetric({ label, actual, target }: {
       <dt>{label}</dt>
       <dd>
         <strong>{actual}</strong>
-        {target !== undefined && <span> / {target}</span>}
+        {target !== undefined && <span> of {target}</span>}
       </dd>
     </div>
   )
 }
 
-export function DashboardWeek({ ownerId, today, weekStart, locale, summary, loading, incomplete }: {
+export function DashboardWeek({ ownerId, today, weekStart, locale, summary, loading, incomplete, onRetry }: {
   ownerId: string
   today: string
   weekStart: string
@@ -38,6 +39,7 @@ export function DashboardWeek({ ownerId, today, weekStart, locale, summary, load
   summary: ReturnType<typeof dashboardActivities>
   loading: boolean
   incomplete: boolean
+  onRetry: () => void
 }) {
   const [emptyMessage] = useState(() => emptyWeekMessages[Math.floor(Math.random() * emptyWeekMessages.length)])
   const available = !incomplete && !loading
@@ -68,7 +70,7 @@ export function DashboardWeek({ ownerId, today, weekStart, locale, summary, load
     <section className="dashboard-panel dashboard-week" aria-labelledby="dashboard-summary-heading">
       <h2 id="dashboard-summary-heading">This week</h2>
       {empty ? (
-        <p className="dashboard-week__empty">{emptyMessage}</p>
+        <StateMessage kind="empty" inset headingLevel={3} title="No rides this week" message={emptyMessage} />
       ) : available ? (
         <dl className="dashboard-totals">
           <WeekMetric label="Rides" actual={number.format(summary.rides)}
@@ -83,9 +85,11 @@ export function DashboardWeek({ ownerId, today, weekStart, locale, summary, load
         <PlanDayChart days={summary.days} intensities={summary.intensities}
           label="Recorded riding time this week" todayIndex={todayIndex} />
       )}
-      {incomplete && <p className="dashboard-note" role="status">Ride totals are unavailable while activity history is incomplete.</p>}
+      {loading && !incomplete && <StateMessage kind="loading" inset message="Loading this week…" />}
+      {incomplete && <StateMessage kind="error" inset error="Could not load this week’s totals." onRetry={onRetry} />}
       {available && !empty && (active.isError || (!!active.data && calendar.isError)) && (
-        <p className="dashboard-note" role="status">Weekly plan targets are unavailable.</p>
+        <StateMessage kind="error" inset error="Could not load the targets from your plan."
+          onRetry={() => void (active.isError ? active : calendar).refetch()} />
       )}
     </section>
   )

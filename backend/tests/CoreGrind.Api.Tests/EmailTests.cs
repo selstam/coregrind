@@ -198,6 +198,77 @@ public sealed class EmailTests(AccountDatabase database) : IClassFixture<Account
 
     [Fact]
     [Trait("Category", "Postgres")]
+    public async Task First_workout_reminder_template_renders_all_links_and_escapes_the_name()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var factory = database.CreateFactory();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountDbContext>();
+        var sender = new TemplatedEmailSender(db, CreateSender(listener),
+            PublicSiteOrigin.Parse("https://coregrind.example.invalid", false));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var values = new Dictionary<string, string>
+        {
+            ["firstName"] = "<Rider>",
+            ["libraryUrl"] = "https://coregrind.example.invalid/library",
+            ["plansUrl"] = "https://coregrind.example.invalid/plans",
+            ["emailSettingsUrl"] = "https://coregrind.example.invalid/settings/email",
+        };
+        using var message = await SendAndRead(sender, listener, EmailTemplateKeys.FirstWorkoutReminder, "sv-SE",
+            values, timeout.Token);
+
+        Assert.Equal("Ready for your first ride? 🚴", message.Subject);
+        Assert.Contains("&lt;Rider&gt;", message.HtmlBody);
+        foreach (var url in values.Values.Skip(1))
+        {
+            Assert.Contains($"href=\"{url}\"", message.HtmlBody);
+            Assert.Contains(url, message.TextBody);
+        }
+        Assert.DoesNotContain("{{", message.HtmlBody);
+        Assert.DoesNotContain("{{", message.TextBody);
+        Assert.Contains("coregrind-app-icon-dark.png", message.HtmlBody);
+    }
+
+    [Fact]
+    [Trait("Category", "Postgres")]
+    public async Task Inactivity_reminder_template_renders_all_links_and_escapes_rider_and_ride_names()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var factory = database.CreateFactory();
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountDbContext>();
+        var sender = new TemplatedEmailSender(db, CreateSender(listener),
+            PublicSiteOrigin.Parse("https://coregrind.example.invalid", false));
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+        var values = new Dictionary<string, string>
+        {
+            ["firstName"] = "<Rider>",
+            ["lastRideLine"] = "Your last ride was <Tempo & Co> on 14 November 2026.",
+            ["libraryUrl"] = "https://coregrind.example.invalid/library",
+            ["calendarUrl"] = "https://coregrind.example.invalid/calendar",
+            ["emailSettingsUrl"] = "https://coregrind.example.invalid/settings/email",
+        };
+        using var message = await SendAndRead(sender, listener, EmailTemplateKeys.InactivityReminder, "sv-SE",
+            values, timeout.Token);
+
+        Assert.Equal("Ready for your next ride? 🚴", message.Subject);
+        Assert.Contains("&lt;Rider&gt;", message.HtmlBody);
+        Assert.Contains("&lt;Tempo &amp; Co&gt; on 14 November 2026.", message.HtmlBody);
+        Assert.Contains(values["lastRideLine"], message.TextBody);
+        foreach (var url in values.Values.Skip(2))
+        {
+            Assert.Contains($"href=\"{url}\"", message.HtmlBody);
+            Assert.Contains(url, message.TextBody);
+        }
+        Assert.DoesNotContain("{{", message.HtmlBody);
+        Assert.DoesNotContain("{{", message.TextBody);
+        Assert.Contains("coregrind-app-icon-dark.png", message.HtmlBody);
+    }
+
+    [Fact]
+    [Trait("Category", "Postgres")]
     public async Task Locale_resolution_and_operator_edits_are_applied_to_the_next_email()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);

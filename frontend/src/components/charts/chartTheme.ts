@@ -9,7 +9,6 @@ export interface ChartTheme {
   primary: string
   power: string
   heartRate: string
-  activityPower: string
   targetPower: string
   cadence: string
   zone1: string
@@ -32,7 +31,6 @@ const tokens: Record<Exclude<keyof ChartTheme, 'fontFamily'>, string> = {
   primary: '--cg-color-primary',
   power: '--cg-telemetry-power',
   heartRate: '--cg-telemetry-heart-rate',
-  activityPower: '--cg-telemetry-activity-power',
   targetPower: '--cg-telemetry-target-power',
   cadence: '--cg-telemetry-cadence',
   zone1: '--cg-zone-1',

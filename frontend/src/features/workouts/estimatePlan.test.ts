@@ -59,6 +59,12 @@ describe('planned training stress score', () => {
     })
   })
 
+  it('matches the server estimate for constant watts relative to the rider FTP', () => {
+    const result = estimatePlan(plan(60, { unit: 'watts', target: 150 }), 200)
+    expect(result.intensityFactor).toBeCloseTo(0.75, 10)
+    expect(result.trainingStressScore).toBeCloseTo(0.9375, 10)
+  })
+
   it('leaves IF and TSS unavailable before a full 30-second window', () => {
     expect(estimatePlan(plan(29, { unit: 'ftp', target: 0.8 }), 200)).toMatchObject({
       workJoules: 29 * 160,

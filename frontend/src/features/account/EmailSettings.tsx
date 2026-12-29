@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchEmailStatus, saveSmtpSettings, sendTestEmail, type EmailStatus } from '../../api/email'
 import { initialSmtpSettings, SmtpFields } from './SmtpFields'
+import { Button } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
 
 export function EmailSettings() {
   const status = useQuery({
@@ -17,20 +19,16 @@ export function EmailSettings() {
       aria-labelledby="email-delivery"
     >
       <h2 id="email-delivery">Email delivery</h2>
-      {status.isPending && <p role="status">Checking SMTP settings…</p>}
+      {status.isPending && (
+        <StateMessage kind="loading" inset message="Checking SMTP settings…" />
+      )}
       {status.error && (
-        <>
-          <p className="account-error" role="alert">
-            {status.error.message}
-          </p>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => void status.refetch()}
-          >
-            Try again
-          </button>
-        </>
+        <StateMessage
+          kind="error"
+          inset
+          error={status.error}
+          onRetry={() => void status.refetch()}
+        />
       )}
       {status.data?.error && <p className="account-error" role="alert">{status.data.error}</p>}
       {status.data?.configured === false && !status.data.error && <p>SMTP settings are missing or invalid.</p>}
@@ -39,14 +37,14 @@ export function EmailSettings() {
       {status.data?.configured && !status.error && (
         <>
           <p>Send a test message to the email address on your account.</p>
-          <button
+          <Button
             type="button"
-            className="primary-button"
+            variant="primary"
             disabled={send.isPending}
             onClick={() => send.mutate()}
           >
             {send.isPending ? 'Sending test email…' : 'Send test email'}
-          </button>
+          </Button>
         </>
       )}
       {send.isSuccess && (
@@ -79,11 +77,11 @@ function StoredSmtpSettings({ status }: { status: EmailStatus }) {
   if (!editing) return (
     <>
       {save.isSuccess && <p role="status">SMTP settings saved. The server accepted the test email.</p>}
-      <button type="button" className="secondary-button" onClick={() => {
+      <Button type="button" variant="secondary" onClick={() => {
         save.reset()
         setSettings({ ...initialSmtpSettings, ...status.settings, password: '' })
         setEditing(true)
-      }}>{status.settings ? 'Edit SMTP settings' : 'Configure SMTP'}</button>
+      }}>{status.settings ? 'Edit SMTP settings' : 'Configure SMTP'}</Button>
     </>
   )
   return (
@@ -97,14 +95,14 @@ function StoredSmtpSettings({ status }: { status: EmailStatus }) {
       {missingKey && <p role="alert">Set <code>COREGRIND_ENCRYPTION_KEY</code> in the backend environment before saving SMTP credentials.</p>}
       <p className="settings-note">CoreGrind will test these settings by sending an email to your account before saving.</p>
       {save.error && <p className="account-error" role="alert">{save.error.message}</p>}
-      <div className="setup-actions">
-        <button type="button" className="secondary-button" disabled={save.isPending} onClick={() => {
+      <div className="button-row">
+        <Button type="button" variant="secondary" disabled={save.isPending} onClick={() => {
           setSettings(initialSmtpSettings)
           setEditing(false)
-        }}>Cancel</button>
-        <button type="submit" className="primary-button" disabled={save.isPending || missingKey}>
+        }}>Cancel</Button>
+        <Button type="submit" variant="primary" disabled={save.isPending || missingKey}>
           {save.isPending ? 'Testing SMTP…' : 'Test and save'}
-        </button>
+        </Button>
       </div>
     </form>
   )

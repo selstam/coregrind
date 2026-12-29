@@ -1,40 +1,56 @@
 import { useId, useState, type ReactNode } from 'react'
+import {
+  Calendar,
+  ChartLine,
+  ChevronDown,
+  ClipboardList,
+  Dumbbell,
+  LayoutDashboard,
+  Library,
+  Medal,
+  PersonCycling,
+  Radio,
+  Settings,
+  Users,
+  type LucideIcon,
+} from 'lucide-react'
+import { Icon } from '../components/Icon'
 import { defaultSettingsPath } from '../features/settings/sections'
 
 export interface NavigationItem {
   label: string
   path: string
-  icon: string
+  icon: LucideIcon
 }
 export interface NavigationGroup {
   label: string
-  icon: string
+  icon: LucideIcon
   items: NavigationItem[]
 }
 
 /** Training looks ahead (what to ride and when); Athlete looks back (what you rode and what you can do). */
 export const navigation: (NavigationItem | NavigationGroup)[] = [
-  { label: 'Dashboard', path: '/', icon: '◫' },
+  { label: 'Dashboard', path: '/', icon: LayoutDashboard },
   {
     label: 'Training',
-    icon: '◷',
+    icon: Dumbbell,
     items: [
-      { label: 'Calendar', path: '/calendar', icon: '▦' },
-      { label: 'Plans', path: '/plans', icon: '☰' },
+      { label: 'Calendar', path: '/calendar', icon: Calendar },
+      { label: 'Plans', path: '/plans', icon: ClipboardList },
     ],
   },
   {
     label: 'Athlete',
-    icon: '◐',
+    icon: Medal,
     items: [
-      { label: 'Performance', path: '/performance', icon: '◔' },
-      { label: 'Rides', path: '/rides', icon: '⌁' },
+      { label: 'Performance', path: '/performance', icon: ChartLine },
+      { label: 'Rides', path: '/rides', icon: PersonCycling },
     ],
   },
-  { label: 'Social', path: '/social', icon: '👥' },
-  { label: 'Library', path: '/library', icon: '▤' },
-  { label: 'Devices', path: '/devices', icon: '◎' },
-  { label: 'Settings', path: defaultSettingsPath, icon: '⚙' },
+  { label: 'Social', path: '/social', icon: Users },
+  { label: 'Library', path: '/library', icon: Library },
+  { label: 'Devices', path: '/devices', icon: Radio },
+  { label: 'Settings', path: defaultSettingsPath, icon: Settings },
 ]
 
 export const isGroup = (
@@ -67,13 +83,9 @@ export function NavigationGroupSection({
         aria-controls={id}
         onClick={() => setToggled(!open)}
       >
-        <span className="navigation__icon" aria-hidden="true">
-          {group.icon}
-        </span>
+        <Icon icon={group.icon} />
         {group.label}
-        <span className="navigation__chevron" aria-hidden="true">
-          ▾
-        </span>
+        <Icon icon={ChevronDown} className="expand-icon" />
       </button>
       <div id={id} className="navigation__group-items" hidden={!open}>
         {children}

@@ -102,13 +102,13 @@ describe('WorkoutBrowse empty state', () => {
     ['/library?tab=community&cduration=short', 'Community duration'],
   ])('offers filter reset for %s (%s)', (path) => {
     const html = renderBrowse(path, emptyPage)
-    expect(html).toContain('No workouts match your filters.')
+    expect(html).toContain('No workouts match your filters')
     expect(html).toContain('>Reset filters</button>')
   })
 
   it.each([
-    ['/library?tab=mine', 'Your workout library is empty.'],
-    ['/library?tab=community', 'No community workouts have been published yet.'],
+    ['/library?tab=mine', 'Your workout library is empty'],
+    ['/library?tab=community', 'No community workouts yet'],
   ])('keeps the normal empty message without reset for %s', (path, message) => {
     const html = renderBrowse(path, emptyPage)
     expect(html).toContain(message)
@@ -117,14 +117,44 @@ describe('WorkoutBrowse empty state', () => {
 
   it('does not count sorting alone as a filter', () => {
     const html = renderBrowse('/library?tab=mine&msort=durationAsc', emptyPage)
-    expect(html).toContain('Your workout library is empty.')
+    expect(html).toContain('Your workout library is empty')
     expect(html).not.toContain('Reset filters')
+  })
+
+  it('renders TSS and IF sort choices for the workout library', () => {
+    const html = renderBrowse('/library?tab=mine', [workout])
+    expect(html).toContain('Lowest TSS first')
+    expect(html).toContain('Highest TSS first')
+    expect(html).toContain('Lowest IF first')
+    expect(html).toContain('Highest IF first')
+    expect(html).toContain('aria-label="Duration, not sorted"')
+    expect(html).toContain('aria-label="Est. TSS, not sorted"')
+  })
+
+  it.each([
+    ['mine', 'm', 'tssAsc', 'ascending', 'lucide-arrow-up'],
+    ['mine', 'm', 'tssDesc', 'descending', 'lucide-arrow-down'],
+    ['community', 'c', 'tssAsc', 'ascending', 'lucide-arrow-up'],
+    ['community', 'c', 'tssDesc', 'descending', 'lucide-arrow-down'],
+  ])('marks only the sorted heading in %s (%ssort=%s)', (tab, prefix, sort, direction, icon) => {
+    const item = tab === 'community'
+      ? { ...workout, creatorName: 'Rider', readOnly: false }
+      : workout
+    const html = renderBrowse(`/library?tab=${tab}&${prefix}sort=${sort}`, [item])
+    const heading = (label: string) =>
+      html.match(new RegExp(`<button[^>]*aria-label="${label}, [^"]*"[^>]*>.*?</button>`))?.[0]
+    expect(heading('Est. TSS')).toContain(`aria-label="Est. TSS, sorted ${direction}"`)
+    expect(heading('Est. TSS')).toContain(icon)
+    for (const other of ['Duration', 'IF']) {
+      expect(heading(other)).toContain(`aria-label="${other}, not sorted"`)
+      expect(heading(other)).not.toContain('<svg')
+    }
   })
 
   it('does not show an empty state when workouts are present', () => {
     const html = renderBrowse('/library?tab=mine&mq=endurance', [workout])
     expect(html).toContain('Endurance')
-    expect(html).not.toContain('No workouts match your filters.')
+    expect(html).not.toContain('No workouts match your filters')
     expect(html).not.toContain('Reset filters')
   })
 })
@@ -132,7 +162,6 @@ describe('WorkoutBrowse empty state', () => {
 it('wires the empty-state button to the reset callback', () => {
   const onReset = vi.fn()
   const markup = WorkoutBrowseEmpty({ filtered: true, community: false, onReset })
-  const button = markup.props.children[1]
-  button.props.onClick({} as MouseEvent<HTMLButtonElement>)
+  markup.props.action.props.onClick({} as MouseEvent<HTMLButtonElement>)
   expect(onReset).toHaveBeenCalledOnce()
 })

@@ -1,4 +1,4 @@
-import { PageBreadcrumb } from '../components/PageBreadcrumb'
+import { PageHeader } from '../components/PageHeader'
 import { DevicePanel } from '../features/devices/DevicePanel'
 import { useProfile } from '../features/profile/ProfileProvider'
 
@@ -6,10 +6,7 @@ export function DevicesPage() {
   const { profile } = useProfile()
   return (
     <section className="workout-studio">
-      <PageBreadcrumb current="Devices" />
-      <header className="studio-heading studio-heading--page">
-        <h1>Devices &amp; sensors</h1>
-      </header>
+      <PageHeader title="Devices" />
       <DevicePanel
         weightKg={profile.values.weightKg}
         unitSystem={profile.values.unitSystem}

@@ -29,10 +29,14 @@ import {
   LibraryRowName,
   rememberRow,
   takeRow,
-  type BrowseReturn,
 } from './LibraryBrowseLayout'
-import { Status } from './StudioShared'
+import type { BrowseReturn } from './browseReturn'
 import { HubBadge } from './HubWorkout'
+import { Button, ButtonLink } from '../../components/Button'
+import { SearchField } from '../../components/SearchField'
+import { StateMessage } from '../../components/StateMessage'
+import { ChevronRight, Plus } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 const durations = [
   { value: 'short', label: 'Under 30 min', max: 1800 },
@@ -104,11 +108,13 @@ export function WorkoutBrowse() {
     queryKey: [...libraryKey, 'personal-browse', filter.toString()],
     queryFn: ({ signal }) => fetchWorkoutPage(filter, signal),
     enabled: !community,
+    placeholderData: (previous) => previous,
   })
   const publicCatalog = useQuery({
     queryKey: [...libraryKey, 'community-browse', filter.toString()],
     queryFn: ({ signal }) => fetchCommunityPage(filter, signal),
     enabled: community,
+    placeholderData: (previous) => previous,
   })
   const results = community ? publicCatalog : personal
   const tags = useQuery({
@@ -207,7 +213,12 @@ export function WorkoutBrowse() {
     setSelectionNotice(undefined)
     try {
       const matches = await fetchPrivateWorkoutMatches(
-        filter,
+        (() => {
+          const selectionFilter = new URLSearchParams(filter)
+          if (selectionFilter.get('sort')?.startsWith('tss') || selectionFilter.get('sort')?.startsWith('if'))
+            selectionFilter.delete('sort')
+          return selectionFilter
+        })(),
         controller.signal,
       )
       if (controller.signal.aborted) return
@@ -249,12 +260,13 @@ export function WorkoutBrowse() {
         title="Library"
         actions={
           <>
-            <Link className="secondary-button" to="/library/import">
+            <ButtonLink variant="secondary" to="/library/import">
               Import workouts
-            </Link>
-            <Link className="primary-button" to="/library/new">
-              + Create workout
-            </Link>
+            </ButtonLink>
+            <ButtonLink variant="primary" to="/library/new">
+              <Icon icon={Plus} />
+              Create workout
+            </ButtonLink>
           </>
         }
         workoutTabs={
@@ -277,20 +289,16 @@ export function WorkoutBrowse() {
         }
       />
       <div className="workout-browse-toolbar">
-        <input
+        <SearchField
           ref={searchInput}
-          type="search"
           className="workout-browse-search"
           disabled={loadingDefault}
           maxLength={160}
           value={read('q')}
-          aria-label={
+          label={
             community ? 'Search workouts or creators' : 'Search workouts'
           }
-          placeholder={
-            community ? 'Search workouts or creators' : 'Search workouts'
-          }
-          onChange={(event) => change('q', event.target.value)}
+          onChange={(value) => change('q', value)}
         />
         <select
           disabled={loadingDefault}
@@ -331,19 +339,36 @@ export function WorkoutBrowse() {
           <option value="nameDesc">Name Z–A</option>
           <option value="durationAsc">Shortest first</option>
           <option value="durationDesc">Longest first</option>
+          <option value="tssAsc">Lowest TSS first</option>
+          <option value="tssDesc">Highest TSS first</option>
+          <option value="ifAsc">Lowest IF first</option>
+          <option value="ifDesc">Highest IF first</option>
           {community && <option value="recent">Recently published</option>}
         </select>
       </div>
-      {tags.isError && (
-        <p role="alert">
-          Couldn’t load tags.{' '}
-          <button type="button" onClick={() => void tags.refetch()}>
-            Retry tags
-          </button>
-        </p>
+      {tags.error && !results.error && (
+        <StateMessage
+          kind="error"
+          error="Couldn’t load tags."
+          onRetry={() => void tags.refetch()}
+        />
       )}
-      {loadingDefault || results.isPending || results.error ? (
-        <Status error={results.error} retry={() => void results.refetch()} />
+      {results.error ? (
+        <StateMessage
+          kind="error"
+          error={results.error}
+          onRetry={() => {
+            void results.refetch()
+            if (tags.error) void tags.refetch()
+          }}
+        />
+      ) : loadingDefault || results.isPending ? (
+        <StateMessage
+          kind="loading"
+          message={
+            community ? 'Loading community workouts…' : 'Loading workouts…'
+          }
+        />
       ) : (
         data && (
           <>
@@ -358,27 +383,27 @@ export function WorkoutBrowse() {
                       <span role="status">
                         {chosen.length} selected across pages
                       </span>
-                      <button
-                        className="secondary-button"
+                      <Button
+                        variant="secondary"
                         type="button"
                         title="Select private workouts matching the current search and filters across all pages"
                         disabled={selectingAll || data.total === 0}
                         onClick={() => void selectAll()}
                       >
                         {selectingAll ? 'Selecting…' : 'Select all'}
-                      </button>
-                      <button
-                        className="primary-button"
+                      </Button>
+                      <Button
+                        variant="primary"
                         type="button"
                         disabled={selectingAll || !chosen.length}
                         onClick={() => setReview(chosen)}
                       >
                         Publish selected
-                      </button>
+                      </Button>
                     </>
                   )}
-                  <button
-                    className="secondary-button"
+                  <Button
+                    variant="secondary"
                     type="button"
                     onClick={() => {
                       setSelecting(!selecting)
@@ -389,7 +414,7 @@ export function WorkoutBrowse() {
                     }}
                   >
                     {selecting ? 'Cancel selection' : 'Select'}
-                  </button>
+                  </Button>
                 </div>
               )}
             </div>
@@ -405,7 +430,7 @@ export function WorkoutBrowse() {
                 onReset={resetFilters}
               />
             ) : (
-              <LibraryBrowseList name="Workout">
+              <LibraryBrowseList name="Workout" sort={read('sort')} onSort={(value) => change('sort', value)}>
                 {data.items.map((item) => {
                   const publicItem = 'creatorName' in item ? item : null
                   const mine = 'creatorName' in item ? null : item
@@ -459,12 +484,11 @@ export function WorkoutBrowse() {
                           )}
                         </LibraryRowName>
                         <LibraryRowMetrics {...item} ftp={ftp} />
-                        <span
+                        <Icon
+                          icon={ChevronRight}
+                          size="small"
                           className="workout-browse-chevron"
-                          aria-hidden="true"
-                        >
-                          ›
-                        </span>
+                        />
                       </Link>
                     </div>
                   )

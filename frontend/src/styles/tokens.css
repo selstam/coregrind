@@ -12,4 +12,34 @@
 
   /* Colors are supplied by app/theme/bootstrap.ts from typed theme resources. */
   --cg-sidebar-width: 248px;
+
+  /* Agreed sizes, see "Sizes" in docs/design/design-system.md. Text follows the browser's text size. */
+  --cg-font-size-page-title: 2.875rem;
+  --cg-font-size-section-title: 1.5rem;
+  --cg-font-size-card-title: 1.25rem;
+  --cg-font-size-body: 1rem;
+  --cg-font-size-secondary: 0.875rem;
+  --cg-font-size-small: 0.75rem;
+
+  --cg-radius-control: 6px;
+  --cg-radius-card: 10px;
+  --cg-radius-dialog: 12px;
+  --cg-radius-full: 999px;
+
+  --cg-space-4: 4px;
+  --cg-space-8: 8px;
+  --cg-space-12: 12px;
+  --cg-space-16: 16px;
+  --cg-space-24: 24px;
+  --cg-space-32: 32px;
+  --cg-card-padding: var(--cg-space-24);
+
+  /* Pages are full width, except pages of running text. */
+  --cg-content-reading: 52rem;
+}
+@media (max-width: 640px) {
+  :root {
+    --cg-font-size-page-title: 2rem;
+    --cg-card-padding: var(--cg-space-16);
+  }
 }

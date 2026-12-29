@@ -1,7 +1,7 @@
-import { PageBreadcrumb } from '../../components/PageBreadcrumb'
+import { PageHeader } from '../../components/PageHeader'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import {
   copyCommunityWorkout,
   fetchCommunityWorkout,
@@ -14,11 +14,13 @@ import { useProfile } from '../profile/ProfileProvider'
 import { prepareWorkout } from '../training/prepareWorkout'
 import { sessionRuntime } from '../training/runtime'
 import { CommunityCreator } from './WorkoutBrowse'
-import { LibraryNavigation, type BrowseReturn } from './LibraryBrowseLayout'
-import { Status } from './StudioShared'
+import { libraryParent, type BrowseReturn } from './browseReturn'
+import { LibraryNavigation } from './LibraryBrowseLayout'
 import { WorkoutPreview } from './WorkoutPreview'
 import { copyCommunityLink } from './communityLink'
 import { HubBadge, HubWorkoutNotice, isUnlistedRevision } from './HubWorkout'
+import { Button, ButtonLink } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
 
 export function CommunityDetail() {
   const { id } = useParams()
@@ -55,10 +57,8 @@ export function CommunityDetail() {
     const handleClose = (event: KeyboardEvent) => {
       if (event.defaultPrevented || event.key !== 'Escape') return
       event.preventDefault()
-      navigate(context?.returnTo ?? '/library?tab=community', {
-        state: context,
-        replace: Boolean(context?.returnTo),
-      })
+      const { to, state, replace } = libraryParent('community', context)
+      navigate(to, { state, replace })
     }
     document.addEventListener('keydown', handleClose)
     return () => {
@@ -126,6 +126,7 @@ export function CommunityDetail() {
     }
   }
 
+  const parent = libraryParent('community', context)
   const item = query.data
   const title = item && !query.error ? item.name : 'Community workout'
   const savedWorkoutId = item?.ownedWorkoutId ?? item?.copyId
@@ -135,17 +136,14 @@ export function CommunityDetail() {
     sessionRuntime.deviceManagementVersion === 2
   return (
     <article className="workout-detail">
-      <PageBreadcrumb
-        current={title}
-        parent={{ label: 'Community', to: '/library?tab=community' }}
-      />
-      <header className="studio-heading studio-heading--page">
-        <h1>{title}</h1>
-        <div className="studio-actions">
-          {item && !query.error && (
-            <button
+      <PageHeader
+        title={title}
+        parent={parent}
+        actions={
+          item && !query.error && (
+            <Button
               type="button"
-              className="secondary-button"
+              variant="secondary"
               onClick={async () =>
                 setShareFeedback({
                   id: item.id,
@@ -154,33 +152,40 @@ export function CommunityDetail() {
               }
             >
               Share
-            </button>
-          )}
-          <Link
-            className="secondary-button"
-            to={context?.returnTo ?? '/library?tab=community'}
-            state={context}
-            replace={Boolean(context?.returnTo)}
-          >
-            Close ×
-          </Link>
-        </div>
-      </header>
+            </Button>
+          )
+        }
+      />
       <LibraryNavigation detailSection="community" />
       {item && !query.error && shareFeedback?.id === item.id && (
         <p role="status" className="community-feedback">
           {shareFeedback.text}
         </p>
       )}
-      {query.error || !item ? (
-        <Status
-          error={query.error}
-          retry={
-            query.error instanceof LibraryError && query.error.status === 404
-              ? undefined
-              : () => void query.refetch()
+      {query.error instanceof LibraryError && query.error.status === 404 ? (
+        <StateMessage
+          kind="empty"
+          title="This workout is unavailable"
+          message="It is no longer published, or the link is wrong."
+          action={
+            <ButtonLink
+              variant="secondary"
+              to={parent.to}
+              state={parent.state}
+              replace={parent.replace}
+            >
+              Browse community workouts
+            </ButtonLink>
           }
         />
+      ) : query.error ? (
+        <StateMessage
+          kind="error"
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
+      ) : !item ? (
+        <StateMessage kind="loading" message="Loading community workout…" />
       ) : (
         <>
           <p>
@@ -198,35 +203,38 @@ export function CommunityDetail() {
           />
           {!(item.hub && isUnlistedRevision(item.hub)) && <div className="studio-actions">
             {runtime.record ? (
-              <Link className="primary-button" to="/training">
+              <ButtonLink variant="primary" size="large" to="/training">
                 Return to current session
-              </Link>
+              </ButtonLink>
             ) : (
-              <button
+              <Button
                 type="button"
-                className="primary-button community-ride-button"
+                variant="primary"
+                size="large"
                 disabled={pending || !canRide}
                 onClick={() => void openWorkout(true)}
               >
                 Ride
-              </button>
+              </Button>
             )}
             {savedWorkoutId ? (
-              <Link
-                className="secondary-button"
+              <ButtonLink
+                variant="secondary"
+                size="large"
                 to={`/library/${savedWorkoutId}`}
               >
                 Open in My Library
-              </Link>
+              </ButtonLink>
             ) : (
-              <button
+              <Button
                 type="button"
-                className="secondary-button"
+                variant="secondary"
+                size="large"
                 disabled={pending}
                 onClick={() => void openWorkout(false)}
               >
                 Save in My Library
-              </button>
+              </Button>
             )}
           </div>}
           {pending && <p role="status">Working…</p>}

@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { expect, it } from 'vitest'
 import { calendarKey, type CalendarEntry, type WorkoutOption } from '../../api/calendar'
-import { WorkoutPicker } from './CalendarDialogs'
+import { AddWorkoutForm, BreakForm, EditEntryForm, WorkoutPicker } from './CalendarDialogs'
 
 const workout = {
   kind: 'hub' as const, id: 'target', version: 1, name: 'Target',
@@ -46,4 +46,20 @@ it('opens the broader workout search for an entry without a focus', () => {
   expect(html).toContain('Find a workout')
   expect(html).toContain('Recovery workout')
   expect(html).not.toContain('Endurance suggestions')
+})
+
+it('puts Cancel before the main action in every calendar form', () => {
+  const forms = {
+    'Add workout': <AddWorkoutForm owner="rider" defaultDate="2027-01-05" onDone={() => {}} onCancel={() => {}} />,
+    'Preview break': <BreakForm owner="rider" defaultDate="2027-01-05" onDone={() => {}} onCancel={() => {}}
+      plans={[]} />,
+    ...Object.fromEntries(([['Move workout', 'move'], ['Swap workouts', 'swap'], ['Save replacement', 'replace'],
+      ['Remove workout', 'remove']] as const).map(([label, action]) => [label,
+      <EditEntryForm key={action} owner="rider" entry={entry} initialAction={action} onDone={() => {}} onCancel={() => {}} />])),
+  }
+  for (const [label, form] of Object.entries(forms)) {
+    const html = renderToStaticMarkup(<QueryClientProvider client={new QueryClient()}>{form}</QueryClientProvider>)
+    expect(html.match(/>Cancel</g), label).toHaveLength(1)
+    expect(html).toMatch(new RegExp(`>Cancel</button><button[^>]*>\\s*${label}</button>`))
+  }
 })

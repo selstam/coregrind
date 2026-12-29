@@ -1,0 +1,25 @@
+/* Shared icon rules. Size and stroke are set in components/Icon.tsx. */
+.icon {
+  flex: none;
+  vertical-align: middle;
+}
+
+/* The one expand chevron. It points down while closed and up while open. */
+.expand-icon {
+  transition: transform 0.15s ease;
+}
+[aria-expanded='true'] > .expand-icon,
+[open] > summary > .expand-icon {
+  transform: rotate(180deg);
+}
+
+/* Disclosures show the expand chevron instead of the browser's own marker. */
+summary:has(> .expand-icon) {
+  list-style: none;
+}
+summary > .expand-icon {
+  margin-inline-start: var(--cg-space-4);
+}
+summary:has(> .expand-icon)::-webkit-details-marker {
+  display: none;
+}

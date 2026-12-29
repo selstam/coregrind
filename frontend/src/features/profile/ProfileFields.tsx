@@ -33,6 +33,7 @@ import {
   isErgOffsetSeconds,
 } from '../training/ergOffset'
 import { InfoTip } from '../../components/InfoTip'
+import { Button } from '../../components/Button'
 
 const zones = timeZones()
 export const stepDescriptions = [
@@ -542,8 +543,8 @@ export function ProfileFields({
           ))}
         </div>
       </fieldset>
-      <button
-        className="secondary-button"
+      <Button
+        variant="secondary"
         type="button"
         onClick={() =>
           change({
@@ -557,7 +558,7 @@ export function ProfileFields({
         }
       >
         Restore appearance defaults
-      </button>
+      </Button>
     </div>
   )
 }

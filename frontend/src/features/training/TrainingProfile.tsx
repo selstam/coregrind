@@ -88,11 +88,7 @@ export function TrainingProfile({
             {...power}
             maximum={sensorAxis.maximum}
             durationSeconds={durationSeconds}
-            color={
-              review
-                ? 'var(--cg-telemetry-activity-power)'
-                : 'var(--cg-telemetry-power)'
-            }
+            color="var(--cg-telemetry-power)"
           />
         )}
       </TrainingChart>

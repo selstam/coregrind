@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { PageBreadcrumb } from '../components/PageBreadcrumb'
+import { PageHeader } from '../components/PageHeader'
 import type { ReleaseNotes } from '../features/changelog/releaseNotes'
 import './changelog.css'
 
@@ -18,10 +18,7 @@ export function ChangelogPage() {
 
   return (
     <div className="page changelog-page">
-      <PageBreadcrumb current="What’s new" />
-      <h1 className="page-title" ref={heading} tabIndex={-1}>
-        What’s new
-      </h1>
+      <PageHeader title="What’s new" titleRef={heading} />
       {__COREGRIND_RELEASE_NOTES__.length ? (
         <div className="changelog-page__releases">
           {__COREGRIND_RELEASE_NOTES__.map((release) => (

@@ -13,6 +13,8 @@ public static class EmailTemplateKeys
     public const string FriendRequest = "friend-request";
     public const string Welcome = "welcome";
     public const string FirstWorkout = "first-workout";
+    public const string FirstWorkoutReminder = "first-workout-reminder";
+    public const string InactivityReminder = "inactivity-reminder";
 }
 
 public interface ITemplatedEmailSender

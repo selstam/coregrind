@@ -7,6 +7,8 @@ import {
   type ReactNode,
 } from 'react'
 import './infoTip.css'
+import { CircleQuestionMark } from 'lucide-react'
+import { Icon } from './Icon'
 
 /**
  * A "?" button that opens a short explanation. It opens on click, Enter or Space, never on hover alone, and closes
@@ -67,24 +69,7 @@ export function InfoTip({
           setOpen(!open)
         }}
       >
-        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true">
-          <circle
-            cx="8"
-            cy="8"
-            r="7"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4"
-          />
-          <path
-            d="M6.1 6.2a1.9 1.9 0 0 1 3.7.5c0 1.3-1.8 1.6-1.8 2.8"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.4"
-            strokeLinecap="round"
-          />
-          <circle cx="8" cy="11.6" r="0.85" fill="currentColor" />
-        </svg>
+        <Icon icon={CircleQuestionMark} size="small" />
       </button>
       <span id={id} role="status" className="info-tip__live">
         {open && (

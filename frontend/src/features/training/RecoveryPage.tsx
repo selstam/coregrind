@@ -1,15 +1,17 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { formatDuration } from '@coregrind/workout-core'
-import { Link, useNavigate } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
 import { activityKey } from '../../api/activities'
-import { PageBreadcrumb } from '../../components/PageBreadcrumb'
+import { PageHeader } from '../../components/PageHeader'
+import { StateMessage } from '../../components/StateMessage'
 import { useSession } from '../account/SessionProvider'
-import { Modal } from '../workouts/StudioShared'
+import { Dialog } from '../../components/Dialog'
 import { useRecoverySessions } from './recoverySessions'
 import { sessionRuntime } from './runtime'
 import { withInactiveRecording } from './sessionLocks'
 import { discardLocalSession, type LocalSessionRecord } from './storage'
+import { Button, ButtonLink } from '../../components/Button'
 
 export function RecoveryPage() {
   const { session } = useSession()
@@ -63,22 +65,31 @@ export function RecoveryPage() {
 
   return (
     <section className="workout-studio">
-      <PageBreadcrumb current="Recovery" />
-      <header className="studio-heading studio-heading--page">
-        <h1>Recovery</h1>
-      </header>
-      {query.isPending && <p role="status">Checking local recordings…</p>}
+      <PageHeader title="Recovery" />
+      {query.isPending && (
+        <StateMessage kind="loading" message="Checking for unfinished sessions…" />
+      )}
       {query.error && (
-        <p className="studio-error" role="alert">{query.error.message}</p>
+        <StateMessage
+          kind="error"
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
       )}
       {error && !discard && (
         <p className="studio-error" role="alert">{error}</p>
       )}
       {query.isSuccess && recoverable.length === 0 && (
-        <section className="studio-panel">
-          <h2>No sessions to recover</h2>
-          <Link to="/">Return to Dashboard</Link>
-        </section>
+        <StateMessage
+          kind="empty"
+          title="No sessions to recover"
+          message="This browser has no unfinished sessions."
+          action={
+            <ButtonLink variant="secondary" to="/">
+              Return to Dashboard
+            </ButtonLink>
+          }
+        />
       )}
       {recoverable.length > 0 && (
         <section aria-labelledby="unfinished-sessions">
@@ -96,18 +107,18 @@ export function RecoveryPage() {
                 {new Date(record.snapshot.updatedAtUtc).toLocaleString()}
               </p>
               <div className="studio-actions">
-                <button
-                  className="primary-button"
+                <Button
+                  variant="primary"
                   disabled={busy || loadedSessionId !== null}
                   onClick={() => {
                     void recover(record, 'recover')
                   }}
                 >
                   Recover session
-                </button>
+                </Button>
                 {!!record.snapshot.startedAtUtc && (
-                  <button
-                    className="secondary-button"
+                  <Button
+                    variant="secondary"
                     disabled={busy || loadedSessionId !== null}
                     onClick={() => {
                       void recover(record, 'partial')
@@ -116,10 +127,10 @@ export function RecoveryPage() {
                     {record.snapshot.workout === null
                       ? 'Finish and save ride'
                       : 'Save as unfinished activity'}
-                  </button>
+                  </Button>
                 )}
-                <button
-                  className="secondary-button"
+                <Button
+                  variant="danger"
                   disabled={busy}
                   onClick={() => {
                     setError('')
@@ -127,16 +138,17 @@ export function RecoveryPage() {
                   }}
                 >
                   Discard
-                </button>
+                </Button>
               </div>
             </article>
           ))}
         </section>
       )}
       {discard && (
-        <Modal
+        <Dialog
           title="Discard unfinished session?"
-          onCancel={() => {
+          size="small"
+          onClose={() => {
             if (!busy) setDiscard(null)
           }}
         >
@@ -146,21 +158,22 @@ export function RecoveryPage() {
               {error}
             </p>
           )}
-          <div className="studio-actions">
-            <button disabled={busy} onClick={() => setDiscard(null)}>
+          <div className="button-row">
+            <Button variant="secondary" disabled={busy} onClick={() => setDiscard(null)}>
               Cancel
-            </button>
-            <button
-              className="primary-button"
+            </Button>
+            <Button
+              variant="danger"
+              confirm
               disabled={busy}
               onClick={() => {
                 void discardRecording(discard)
               }}
             >
               Discard recording
-            </button>
+            </Button>
           </div>
-        </Modal>
+        </Dialog>
       )}
     </section>
   )

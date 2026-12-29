@@ -104,6 +104,10 @@ describe('admin page', () => {
     expect(html).toContain('2 registered users')
     expect(html).toContain('Showing 2 of 2 users')
     expect(html).toContain('Page 1 of 1')
+    expect(html).toContain('aria-label="Name, not sorted"')
+    expect(html).toContain('aria-label="Email address, not sorted"')
+    expect(html).toContain('aria-label="Last sign-in, not sorted"')
+    expect(html).toContain('aria-label="Last workout, not sorted"')
   })
 
   it('offers separate profile and reset actions on the user details page', () => {
@@ -111,7 +115,7 @@ describe('admin page', () => {
     expect(html).toContain('value="Elsa"')
     expect(html).toContain('value="rider@example.invalid"')
     expect(html).toContain('disabled="">Save changes')
-    expect(html).toContain('class="secondary-button">Send password reset link')
+    expect(html).toContain('class="button button--secondary">Send password reset link')
     const unavailable = renderAdmin(true, '/admin/users/test-rider')
     expect(unavailable).toContain('disabled="">Send password reset link')
   })

@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { AccountAvatar } from '../account/AccountAvatar'
 import { accountInitials } from '../account/avatarPresentation'
@@ -8,7 +8,15 @@ import {
   usePeopleSearch,
   type SocialPerson,
 } from './friendQueries'
+import { Button, ButtonLink } from '../../components/Button'
+import { SearchField } from '../../components/SearchField'
+import { StateMessage } from '../../components/StateMessage'
+import { PageHeader } from '../../components/PageHeader'
+import { Dialog } from '../../components/Dialog'
 import './social.css'
+import { Check } from 'lucide-react'
+import { ActionMenu } from '../../components/ActionMenu'
+import { Icon } from '../../components/Icon'
 
 function PersonRow({
   person,
@@ -43,82 +51,47 @@ function FriendActions({
   disabled: boolean
   onUnfriend: () => void
 }) {
-  const [open, setOpen] = useState(false)
-  const root = useRef<HTMLDivElement>(null)
-  const trigger = useRef<HTMLButtonElement>(null)
-  const panelId = useId()
-
-  useEffect(() => {
-    if (!open) return
-    const dismiss = (event: PointerEvent) => {
-      if (event.target instanceof Node && !root.current?.contains(event.target))
-        setOpen(false)
-    }
-    document.addEventListener('pointerdown', dismiss)
-    return () => document.removeEventListener('pointerdown', dismiss)
-  }, [open])
-
-  function close() {
-    setOpen(false)
-    trigger.current?.focus()
-  }
+  const [confirming, setConfirming] = useState(false)
 
   return (
-    <div
-      className="social-friend-actions"
-      ref={root}
-      onBlur={(event) => {
-        if (
-          event.relatedTarget &&
-          !event.currentTarget.contains(event.relatedTarget)
-        )
-          setOpen(false)
-      }}
-      onKeyDown={(event) => {
-        if (!open || event.key !== 'Escape') return
-        event.preventDefault()
-        event.stopPropagation()
-        close()
-      }}
-    >
-      <button
-        ref={trigger}
-        type="button"
-        className="secondary-button social-friend-actions__trigger"
-        aria-label={`Actions for ${name}`}
-        aria-expanded={open}
-        aria-controls={panelId}
-        onClick={() => setOpen(!open)}
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 20 20"
-          fill="currentColor"
-          aria-hidden="true"
+    <>
+      <ActionMenu
+        label={`Actions for ${name}`}
+        items={[
+          {
+            label: 'Unfriend',
+            danger: true,
+            disabled,
+            onSelect: () => setConfirming(true),
+          },
+        ]}
+      />
+      {confirming && (
+        <Dialog
+          title={`Unfriend ${name}?`}
+          size="small"
+          onClose={() => setConfirming(false)}
         >
-          <circle cx="10" cy="4" r="1.5" />
-          <circle cx="10" cy="10" r="1.5" />
-          <circle cx="10" cy="16" r="1.5" />
-        </svg>
-      </button>
-      <div id={panelId} className="social-friend-actions__panel" hidden={!open}>
-        <button
-          type="button"
-          className="social-friend-actions__item"
-          disabled={disabled}
-          onClick={() => {
-            const confirmed = window.confirm(
-              `Remove ${name} from your friends?`,
-            )
-            close()
-            if (confirmed) onUnfriend()
-          }}
-        >
-          Unfriend
-        </button>
-      </div>
-    </div>
+          <p>This removes {name} from your friends.</p>
+          <div className="button-row">
+            <Button variant="secondary" onClick={() => setConfirming(false)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              confirm
+              disabled={disabled}
+              onClick={() => {
+                setConfirming(false)
+                onUnfriend()
+              }}
+            >
+              Unfriend
+            </Button>
+          </div>
+        </Dialog>
+      )}
+    </>
   )
 }
 
@@ -149,22 +122,20 @@ export function FriendsPanel({
         <h2 id="social-friends" tabIndex={-1} ref={heading}>
           Friends
         </h2>
-        <Link ref={findPeople} className="secondary-button" to="/social/people">
+        <ButtonLink ref={findPeople} variant="secondary" to="/social/people">
           Find people
-        </Link>
+        </ButtonLink>
       </div>
-      {list.isPending && <p role="status">Loading friends…</p>}
+      {list.isPending && (
+        <StateMessage kind="loading" inset message="Loading friends…" />
+      )}
       {list.isError && (
-        <p role="alert">
-          Couldn’t load friends.{' '}
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => void list.refetch()}
-          >
-            Try again
-          </button>
-        </p>
+        <StateMessage
+          kind="error"
+          inset
+          error="Couldn’t load friends."
+          onRetry={() => void list.refetch()}
+        />
       )}
       {action.isError && <p role="alert">{action.error.message}</p>}
       {!!list.data?.incoming.length && (
@@ -178,13 +149,13 @@ export function FriendsPanel({
               <PersonRow key={person.id} person={person}>
                 {person.requestId &&
                   (['accept', 'decline'] as const).map((decision) => (
-                    <button
+                    <Button
                       key={decision}
                       type="button"
-                      className={
+                      variant={
                         decision === 'accept'
-                          ? 'primary-button'
-                          : 'secondary-button'
+                          ? 'primary'
+                          : 'secondary'
                       }
                       aria-label={`${decision === 'accept' ? 'Accept' : 'Decline'} request from ${person.displayName}`}
                       disabled={action.isPending}
@@ -199,7 +170,7 @@ export function FriendsPanel({
                       }
                     >
                       {decision === 'accept' ? 'Accept' : 'Decline'}
-                    </button>
+                    </Button>
                   ))}
               </PersonRow>
             ))}
@@ -216,9 +187,9 @@ export function FriendsPanel({
             {outgoing.map((person) => (
               <PersonRow key={person.id} person={person}>
                 {person.requestId && (
-                  <button
+                  <Button
                     type="button"
-                    className="secondary-button"
+                    variant="secondary"
                     aria-label={`Cancel request to ${person.displayName}`}
                     disabled={action.isPending}
                     onClick={() =>
@@ -232,7 +203,7 @@ export function FriendsPanel({
                     }
                   >
                     Cancel request
-                  </button>
+                  </Button>
                 )}
               </PersonRow>
             ))}
@@ -269,7 +240,13 @@ export function FriendsPanel({
         !list.data.incoming.length &&
         !outgoing.length &&
         !list.data.friends.length && (
-          <p>Find people to add your first friend.</p>
+          <StateMessage
+            kind="empty"
+            inset
+            headingLevel={3}
+            title="No friends yet"
+            message="Use Find people to add your first friend."
+          />
         )}
     </section>
   )
@@ -284,6 +261,11 @@ export function FindPeoplePage() {
   const settled = trimmed.length >= 2 && trimmed === term
   const results = usePeopleSearch(settled ? term : '')
   const action = useFriendAction()
+  const clear = () => {
+    setQuery('')
+    action.reset()
+    field.current?.focus()
+  }
 
   useEffect(() => {
     heading.current?.focus()
@@ -296,73 +278,38 @@ export function FindPeoplePage() {
 
   return (
     <div className="social social-search">
-      <Link
-        to="/social"
-        state={{ focusFindPeople: true }}
-        className="social-search__back"
-      >
-        <span aria-hidden="true">← </span>Back to Social
-      </Link>
-      <h1 ref={heading} tabIndex={-1}>
-        Find people
-      </h1>
-      <div className="social-search__field">
-        <svg
-          width="22"
-          height="22"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          aria-hidden="true"
-        >
-          <circle cx="10.5" cy="10.5" r="6.5" />
-          <path d="m15.5 15.5 5 5" />
-        </svg>
-        <input
-          ref={field}
-          type="search"
-          autoComplete="off"
-          aria-label="Search by display name"
-          placeholder="Search by display name"
-          value={query}
-          maxLength={80}
-          onChange={(event) => {
-            setQuery(event.target.value)
-            action.reset()
-          }}
-        />
-        {query && (
-          <button
-            type="button"
-            aria-label="Clear search"
-            onClick={() => {
-              setQuery('')
-              action.reset()
-              field.current?.focus()
-            }}
-          >
-            ×
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Find people"
+        titleRef={heading}
+        parent={{
+          label: 'Social',
+          to: '/social',
+          state: { focusFindPeople: true },
+        }}
+      />
+      <SearchField
+        ref={field}
+        label="Search by display name"
+        autoComplete="off"
+        value={query}
+        maxLength={80}
+        onChange={(value) => {
+          setQuery(value)
+          action.reset()
+        }}
+      />
       {trimmed.length < 2 && (
         <p role="status">Enter at least two characters to find riders.</p>
       )}
       {trimmed.length >= 2 && (!settled || results.isPending) && (
-        <p role="status">Searching for riders…</p>
+        <StateMessage kind="loading" message="Searching for riders…" />
       )}
       {results.isError && (
-        <p role="alert">
-          Couldn’t search for riders.{' '}
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => void results.refetch()}
-          >
-            Try again
-          </button>
-        </p>
+        <StateMessage
+          kind="error"
+          error="Couldn’t search for riders."
+          onRetry={() => void results.refetch()}
+        />
       )}
       {action.isError && <p role="alert">{action.error.message}</p>}
       {settled &&
@@ -375,9 +322,9 @@ export function FindPeoplePage() {
             {results.data.map((person) => (
               <PersonRow key={person.id} person={person}>
                 {person.relationship === 'none' && (
-                  <button
+                  <Button
                     type="button"
-                    className="secondary-button"
+                    variant="secondary"
                     aria-label={`Add friend ${person.displayName}`}
                     disabled={action.isPending}
                     onClick={() =>
@@ -385,14 +332,15 @@ export function FindPeoplePage() {
                     }
                   >
                     Add friend
-                  </button>
+                  </Button>
                 )}
                 {person.relationship === 'outgoing' && (
                   <span className="social-person__status">Request sent</span>
                 )}
                 {person.relationship === 'friends' && (
-                  <span>
-                    <span aria-hidden="true">✓ </span>Friends
+                  <span className="social-person__friends">
+                    <Icon icon={Check} size="small" />
+                    Friends
                   </span>
                 )}
                 {person.relationship === 'incoming' && (
@@ -402,7 +350,16 @@ export function FindPeoplePage() {
             ))}
           </ul>
         ) : (
-          <p role="status">No riders found.</p>
+          <StateMessage
+            kind="empty"
+            title="No riders found"
+            message="Check the spelling, or try another name."
+            action={
+              <Button type="button" variant="secondary" onClick={clear}>
+                Clear search
+              </Button>
+            }
+          />
         ))}
     </div>
   )

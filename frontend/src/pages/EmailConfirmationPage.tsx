@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { Link, useLocation } from 'react-router-dom'
 import { postAccount } from '../api/account'
 import { BrandLogo } from '../components/BrandLogo'
+import { Button } from '../components/Button'
 
 export function EmailConfirmationPage({ resend = false }: { resend?: boolean }) {
   const { hash } = useLocation()
@@ -99,9 +100,9 @@ function ResendForm() {
       {resend.error && (
         <p className="account-error" role="alert">{resend.error.message}</p>
       )}
-      <button className="primary-button" type="submit" disabled={resend.isPending}>
+      <Button variant="primary" size="large" type="submit" disabled={resend.isPending}>
         {resend.isPending ? 'Requesting link…' : 'Send confirmation link'}
-      </button>
+      </Button>
     </form>
   )
 }

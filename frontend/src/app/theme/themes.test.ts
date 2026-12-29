@@ -126,6 +126,15 @@ describe('built-in shell contrast', () => {
         expect(
           contrast(tokens['color-on-primary'], tokens['color-primary']),
         ).toBeGreaterThanOrEqual(4.5)
+        for (const surface of surfaces)
+          expect(
+            contrast(tokens['status-error'], tokens[surface]),
+            `danger button on ${surface}`,
+          ).toBeGreaterThanOrEqual(4.5)
+        expect(
+          contrast(tokens['status-on-error'], tokens['status-error']),
+          'danger confirm label',
+        ).toBeGreaterThanOrEqual(4.5)
       },
     )
   }

@@ -1,31 +1,31 @@
 .changelog-page__releases {
   display: grid;
-  gap: 16px;
-  max-inline-size: 52rem;
+  gap: var(--cg-space-16);
+  max-inline-size: var(--cg-content-reading);
 }
 
 .changelog-release {
-  padding: clamp(16px, 3vw, 28px);
+  padding: var(--cg-card-padding);
   border: 1px solid var(--cg-border);
-  border-radius: 12px;
+  border-radius: var(--cg-radius-card);
   background: var(--cg-surface-panel);
   overflow-wrap: anywhere;
 }
 
 .changelog-release h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--cg-font-size-card-title);
 }
 
 .changelog-release__date {
-  margin: 6px 0 0;
+  margin: var(--cg-space-8) 0 0;
   color: var(--cg-text-muted);
-  font-size: 0.875rem;
+  font-size: var(--cg-font-size-secondary);
 }
 
 .changelog-release h3 {
-  margin: 20px 0 8px;
-  font-size: 1rem;
+  margin: var(--cg-space-16) 0 var(--cg-space-8);
+  font-size: var(--cg-font-size-body);
 }
 
 .changelog-release__entries {
@@ -38,8 +38,8 @@
 
 .changelog-release__entries > li {
   display: grid;
-  gap: 4px 16px;
-  padding-block: 8px;
+  gap: var(--cg-space-4) var(--cg-space-16);
+  padding-block: var(--cg-space-8);
 }
 
 .changelog-release__entries > li + li {
@@ -50,12 +50,12 @@
   display: flex;
   flex-wrap: wrap;
   align-content: flex-start;
-  gap: 4px;
+  gap: var(--cg-space-4);
 }
 
 .changelog-release__commits code {
-  padding: 0 5px;
-  border-radius: 4px;
+  padding: 0 var(--cg-space-4);
+  border-radius: var(--cg-radius-control);
   background: var(--cg-surface-raised);
   color: var(--cg-text-primary);
 }

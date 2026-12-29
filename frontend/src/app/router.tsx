@@ -19,6 +19,7 @@ import {
   ProfileProvider,
   RequireOnboarding,
 } from '../features/profile/ProfileProvider'
+import { NotFoundPage, RouteErrorPage } from '../pages/NotFoundPage'
 import { OnboardingPage } from '../pages/OnboardingPage'
 import { WorkoutLayout } from '../features/workouts/StudioShared'
 import { WorkoutBrowse } from '../features/workouts/WorkoutBrowse'
@@ -172,10 +173,13 @@ const routes: RouteObject[] = [
       },
     ],
   },
+  // Public, so an unknown address looks the same with or without a session.
+  { path: '*', element: <NotFoundPage /> },
 ]
 export const router = createBrowserRouter([
   {
     element: <TrainingShell />,
+    errorElement: <RouteErrorPage />,
     children: [{ path: '/training', element: <TrainingPage /> }, ...routes],
   },
 ])

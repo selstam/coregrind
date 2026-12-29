@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react'
 import { Navigate, NavLink, useParams } from 'react-router-dom'
-import { PageBreadcrumb } from '../components/PageBreadcrumb'
+import { PageHeader } from '../components/PageHeader'
 import { AccountSettings } from '../features/account/AccountSettings'
 import { IntegrationSettings } from '../features/integrations/Integrations'
 import { ProfileEditor } from '../features/profile/ProfileEditor'
@@ -25,8 +25,10 @@ export function SettingsPage() {
 
   return (
     <div className="page settings-page">
-      <PageBreadcrumb
-        current={section?.title ?? 'Settings'}
+      <PageHeader
+        title={section?.title ?? 'Settings'}
+        titleId="settings-page-heading"
+        titleRef={heading}
         parent={
           section
             ? {
@@ -37,14 +39,6 @@ export function SettingsPage() {
             : undefined
         }
       />
-      <h1
-        className="page-title"
-        id="settings-page-heading"
-        ref={heading}
-        tabIndex={-1}
-      >
-        {section?.title ?? 'Settings'}
-      </h1>
       <div
         className={
           section

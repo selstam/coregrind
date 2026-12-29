@@ -1,0 +1,172 @@
+/* The dialog sits outside the page, so no page styles reach it. Content styles must not depend on the page either. */
+.dialog {
+  --dialog-padding: var(--cg-space-24);
+  width: min(var(--dialog-width), calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 0 var(--dialog-padding) var(--dialog-padding);
+  overflow-y: auto;
+  border: 1px solid var(--cg-border-strong);
+  border-radius: var(--cg-radius-dialog);
+  background: var(--cg-surface-panel);
+  color: var(--cg-text-primary);
+  font-size: var(--cg-font-size-body);
+  line-height: 1.5;
+}
+/* The dialog takes focus when nothing in it should. It is not a control, so it shows no ring. */
+.dialog:focus-visible {
+  outline: none;
+}
+.dialog::backdrop {
+  background: var(--cg-overlay);
+}
+.dialog--small {
+  --dialog-width: 480px;
+}
+.dialog--medium {
+  --dialog-width: 600px;
+}
+.dialog--large {
+  --dialog-width: 736px;
+}
+/* Exceptions with their own size and position. */
+.dialog--panel,
+.dialog--wide {
+  --dialog-padding: var(--cg-space-16);
+  max-height: calc(100dvh - 40px);
+}
+.dialog--panel {
+  --dialog-width: 420px;
+  margin-right: var(--cg-space-24);
+}
+.dialog--wide {
+  --dialog-width: 1050px;
+}
+@media (max-width: 760px) {
+  .dialog--panel {
+    margin: auto;
+  }
+}
+@media (max-width: 520px) {
+  .dialog--panel {
+    --dialog-padding: var(--cg-space-16);
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+}
+/* Stays in view while the content scrolls, and covers the dialog's full width so nothing shows beside it. */
+.dialog__header {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cg-space-12);
+  margin: 0 calc(-1 * var(--dialog-padding)) var(--cg-space-4);
+  padding: var(--dialog-padding) var(--dialog-padding) var(--cg-space-12);
+  background: var(--cg-surface-panel);
+}
+.dialog__icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 60px;
+  height: 60px;
+  border-radius: var(--cg-radius-card);
+  color: var(--cg-color-primary);
+  background: color-mix(in srgb, var(--cg-color-primary) 14%, var(--cg-surface-panel));
+}
+.dialog__heading {
+  flex: 1;
+  align-self: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dialog__title {
+  margin: 0;
+  font-size: var(--cg-font-size-card-title);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.dialog__subtitle {
+  margin: var(--cg-space-4) 0 0;
+  color: var(--cg-text-secondary);
+  font-size: var(--cg-font-size-secondary);
+}
+/* The target reaches into the padding, so the cross lines up with the content below. */
+.dialog__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: calc(-1 * var(--cg-space-8)) calc(-1 * var(--cg-space-12)) calc(-1 * var(--cg-space-8)) 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cg-radius-control);
+  color: var(--cg-text-secondary);
+  background: transparent;
+  cursor: pointer;
+}
+.dialog__close:hover {
+  color: var(--cg-text-primary);
+  background: var(--cg-surface-raised);
+}
+.dialog__close:focus-visible {
+  outline: 2px solid var(--cg-focus-ring);
+  outline-offset: -2px;
+}
+.dialog--training .dialog__close {
+  width: 48px;
+  height: 48px;
+  margin: calc(-1 * var(--cg-space-8)) calc(-1 * var(--cg-space-12)) calc(-1 * var(--cg-space-8)) 0;
+}
+.dialog__body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cg-space-16);
+}
+.dialog .dialog__body > * {
+  margin: 0;
+}
+.dialog__body :is(h2, h3, p) {
+  margin: 0;
+}
+.dialog__body p {
+  overflow-wrap: anywhere;
+}
+.dialog__body :is(h2, h3) {
+  font-size: var(--cg-font-size-body);
+}
+
+/* A form in a dialog: labels above full-width fields. */
+.dialog-form,
+.dialog-form fieldset {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--cg-space-16);
+}
+.dialog-form fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.dialog-form label {
+  display: grid;
+  gap: var(--cg-space-8);
+  min-width: 0;
+  font-size: var(--cg-font-size-secondary);
+  font-weight: 600;
+}
+.dialog-form :is(input, select, textarea) {
+  width: 100%;
+}
+@media (max-width: 640px) {
+  .dialog {
+    --dialog-padding: var(--cg-space-16);
+  }
+}

@@ -5,6 +5,7 @@ import { requestPasswordReset, resetPassword } from '../api/passwordRecovery'
 import { BrandLogo } from '../components/BrandLogo'
 import { passwordConfirmationError } from '../features/account/passwordValidation'
 import { useSession } from '../features/account/SessionProvider'
+import { Button } from '../components/Button'
 
 export function PasswordRecoveryPage({ reset = false }: { reset?: boolean }) {
   const { hash } = useLocation()
@@ -60,13 +61,14 @@ function RequestForm() {
           {request.error.message}
         </p>
       )}
-      <button
-        className="primary-button"
+      <Button
+        variant="primary"
+        size="large"
         type="submit"
         disabled={request.isPending}
       >
         {request.isPending ? 'Requesting link…' : 'Send reset link'}
-      </button>
+      </Button>
     </form>
   )
 }
@@ -148,9 +150,9 @@ function ResetForm() {
           {error ?? reset.error?.message}
         </p>
       )}
-      <button className="primary-button" type="submit" disabled={reset.isPending}>
+      <Button variant="primary" size="large" type="submit" disabled={reset.isPending}>
         {reset.isPending ? 'Resetting password…' : 'Reset password'}
-      </button>
+      </Button>
       <p className="account-switch">
         <Link to="/forgot-password">Request a new link</Link>
       </p>

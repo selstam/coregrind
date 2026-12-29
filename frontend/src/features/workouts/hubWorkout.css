@@ -1,21 +1,21 @@
 .hub-badge {
   display: inline-flex;
   align-items: center;
-  padding: 0.05rem 0.5rem;
+  padding: 0.05rem var(--cg-space-8);
   border: 1px solid var(--cg-color-primary);
-  border-radius: 999px;
+  border-radius: var(--cg-radius-full);
   color: var(--cg-color-primary);
-  font-size: 0.72rem;
+  font-size: var(--cg-font-size-small);
   font-weight: 700;
   white-space: nowrap;
 }
 
 .hub-workout-notice {
   display: grid;
-  gap: 0.35rem;
-  padding: 0.75rem 1rem;
+  gap: var(--cg-space-4);
+  padding: var(--cg-space-12) var(--cg-space-16);
   border-inline-start: 4px solid var(--cg-color-primary);
-  border-radius: 0.4rem;
+  border-radius: var(--cg-radius-control);
   background: var(--cg-surface-raised);
 }
 

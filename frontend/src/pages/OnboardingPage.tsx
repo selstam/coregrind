@@ -1,5 +1,6 @@
 import { ProfileEditor } from '../features/profile/ProfileEditor'
 import { useSignOut } from '../features/account/useSignOut'
+import { Button } from '../components/Button'
 
 export function OnboardingPage() {
   const logout = useSignOut()
@@ -21,13 +22,13 @@ export function OnboardingPage() {
           {logout.error.message}
         </p>
       )}
-      <button
-        className="secondary-button"
+      <Button
+        variant="secondary"
         disabled={logout.isPending}
         onClick={() => logout.mutate()}
       >
         Sign out
-      </button>
+      </Button>
     </div>
   )
 }

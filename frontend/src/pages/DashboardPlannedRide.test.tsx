@@ -29,7 +29,7 @@ it('shows plan context, the short name, planned metrics and the workout profile'
         profile={{ timeZone: 'Europe/Stockholm', locale: 'en-GB', ftpWatts: 250 } as never} />
     </MemoryRouter></QueryClientProvider>,
   )
-  expect(html).toContain('Base Builder · Week 3 of 6')
+  expect(html).toContain('<span>Base Builder</span><span>Week 3 of 6</span>')
   expect(html).toContain('<a href="/library/community/hub-1?version=2" data-discover="true">Corfu</a>')
   expect(html).toContain('<dt>Time</dt><dd>30 min</dd>')
   expect(html).toContain('<dt>TSS</dt><dd>36</dd>')
@@ -83,9 +83,9 @@ it('points to the plans page when no plan has synced, and to the followed plan w
   client.setQueryData(activePlanKey('rider', today), null)
   client.setQueryData(planCatalogKey, [])
   const empty = render(client)
-  expect(empty).toContain('No training plans are available yet.')
+  expect(empty).toContain('No training plans yet')
   expect(empty).toContain('Try a plan')
-  expect(empty).toContain('No training plans are available yet.')
+  expect(empty).toContain('No training plans yet')
 
   const following = noRide()
   following.setQueryData(activePlanKey('rider', today), {

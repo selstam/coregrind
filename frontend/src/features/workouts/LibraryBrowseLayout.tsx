@@ -1,4 +1,4 @@
-import { PageBreadcrumb } from '../../components/PageBreadcrumb'
+import { PageHeader } from '../../components/PageHeader'
 import { useMemo, type ReactNode } from 'react'
 import { Link, NavLink, useMatch } from 'react-router-dom'
 import {
@@ -7,12 +7,14 @@ import {
   type WorkoutDocument,
 } from '@coregrind/workout-core'
 import { MiniProfile, usePlan } from './WorkoutProfile'
-
-export interface BrowseReturn {
-  returnTo: string
-  scrollY: number
-  focusId: string
-}
+import { Button } from '../../components/Button'
+import { Icon } from '../../components/Icon'
+import { ArrowDown, ArrowUp } from 'lucide-react'
+import {
+  libraryParent,
+  type BrowseReturn,
+  type LibrarySection,
+} from './browseReturn'
 
 export function rememberRow(key: string, context: BrowseReturn) {
   try {
@@ -43,14 +45,11 @@ export function LibraryBrowseHeader({
 }) {
   return (
     <>
-      <PageBreadcrumb
-        current={workoutTabs ? 'Library' : title}
-        parent={workoutTabs ? undefined : { label: 'Library', to: '/library' }}
+      <PageHeader
+        title={title}
+        parent={workoutTabs ? undefined : libraryParent('mine')}
+        actions={actions}
       />
-      <header className="studio-heading studio-heading--page">
-        <h1>{title}</h1>
-        {actions && <div className="studio-actions">{actions}</div>}
-      </header>
       <LibraryNavigation workoutTabs={workoutTabs} />
     </>
   )
@@ -61,7 +60,7 @@ export function LibraryNavigation({
   detailSection,
 }: {
   workoutTabs?: ReactNode
-  detailSection?: 'mine' | 'community' | 'blocks'
+  detailSection?: LibrarySection
 }) {
   const isBlockLibrary = useMatch('/library/blocks')
   return (
@@ -105,26 +104,34 @@ export function LibraryNavigation({
 export function LibraryBrowseList({
   name,
   recycle = false,
+  sort = '',
+  onSort,
   children,
 }: {
   name: string
   recycle?: boolean
+  sort?: string
+  onSort?: (sort: string) => void
   children: ReactNode
 }) {
+  const heading = (label: string, asc: string, desc: string) => {
+    const active = sort === asc ? 'ascending' : sort === desc ? 'descending' : null
+    return <button className="column-sort" type="button" onClick={() => onSort?.(sort === asc ? desc : sort === desc ? '' : asc)}
+      aria-label={`${label}${active ? `, sorted ${active}` : ', not sorted'}`}>
+      {label}{active && <Icon icon={active === 'ascending' ? ArrowUp : ArrowDown} size="small" />}
+    </button>
+  }
   return (
-    <div className="workout-browse-list">
+    <div className={onSort ? 'workout-browse-list workout-browse-list--sortable' : 'workout-browse-list'}>
       <div
         className={`workout-browse-columns workout-browse-grid${recycle ? ' workout-browse-grid--recycle' : ''}`}
-        aria-hidden="true"
       >
         <span>{name}</span>
         {recycle ? (
           <span>Deleted</span>
         ) : (
           <>
-            <span>Duration</span>
-            <span>Est. TSS</span>
-            <span>IF</span>
+            {onSort ? <>{heading('Duration', 'durationAsc', 'durationDesc')}{heading('Est. TSS', 'tssAsc', 'tssDesc')}{heading('IF', 'ifAsc', 'ifDesc')}</> : <><span>Duration</span><span>Est. TSS</span><span>IF</span></>}
           </>
         )}
         <span />
@@ -204,23 +211,25 @@ export function LibraryPagination({
   if (total <= pageSize) return null
   return (
     <nav className="studio-actions studio-pagination" aria-label={label}>
-      <button
+      <Button
+        variant="secondary"
         type="button"
         disabled={offset === 0}
         onClick={() => onPage(Math.max(0, offset - pageSize))}
       >
         Previous
-      </button>
+      </Button>
       <span>
         {offset + 1}–{Math.min(offset + pageSize, total)} of {total}
       </span>
-      <button
+      <Button
+        variant="secondary"
         type="button"
         disabled={offset + pageSize >= total}
         onClick={() => onPage(offset + pageSize)}
       >
         Next
-      </button>
+      </Button>
     </nav>
   )
 }

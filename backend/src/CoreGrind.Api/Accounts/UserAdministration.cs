@@ -65,11 +65,13 @@ internal sealed class UserAdministration
     internal sealed record BluetoothDebugRide(Guid ActivityId, string? Name, DateTimeOffset? StartedAtUtc,
         int Batches, DateTimeOffset LastReceivedAtUtc);
 
-    private static async Task<IResult> List(string? search, int? page, AccountDbContext db,
+    private static async Task<IResult> List(string? search, int? page, string? sort, AccountDbContext db,
         CancellationToken cancellation)
     {
         var number = page ?? 1;
-        if (number < 1 || number > int.MaxValue / PageSize || search?.Length > 254)
+        if (number < 1 || number > int.MaxValue / PageSize || search?.Length > 254 ||
+            sort is not (null or "nameAsc" or "nameDesc" or "emailAsc" or "emailDesc" or
+                "signInAsc" or "signInDesc" or "workoutAsc" or "workoutDesc"))
             return Results.Problem(statusCode: 400, title: "Invalid user search or page.");
 
         var query = Roster(db);
@@ -85,7 +87,25 @@ internal sealed class UserAdministration
             matchingCount = await query.CountAsync(cancellation);
         }
 
-        var rows = await query.OrderBy(user => user.Email).ThenBy(user => user.Id)
+        var ordered = sort switch
+        {
+            "nameAsc" => query.OrderBy(user => ((user.FirstName.Trim() + " " + user.LastName.Trim()).Trim() != ""
+                ? (user.FirstName.Trim() + " " + user.LastName.Trim()).Trim()
+                : user.DisplayName.Trim() != "" ? user.DisplayName.Trim() : user.Email).ToLower()),
+            "nameDesc" => query.OrderByDescending(user => ((user.FirstName.Trim() + " " + user.LastName.Trim()).Trim() != ""
+                ? (user.FirstName.Trim() + " " + user.LastName.Trim()).Trim()
+                : user.DisplayName.Trim() != "" ? user.DisplayName.Trim() : user.Email).ToLower()),
+            "emailAsc" => query.OrderBy(user => user.Email),
+            "emailDesc" => query.OrderByDescending(user => user.Email),
+            "signInAsc" => query.OrderBy(user => user.LastSignedInAtUtc == null).ThenBy(user => user.LastSignedInAtUtc),
+            "signInDesc" => query.OrderBy(user => user.LastSignedInAtUtc == null).ThenByDescending(user => user.LastSignedInAtUtc),
+            "workoutAsc" => query.OrderBy(user => db.Activities.Where(ride => ride.UserId == user.Id && ride.Status == "completed").Max(ride => (DateTimeOffset?)ride.EndedAtUtc) == null)
+                .ThenBy(user => db.Activities.Where(ride => ride.UserId == user.Id && ride.Status == "completed").Max(ride => (DateTimeOffset?)ride.EndedAtUtc)),
+            "workoutDesc" => query.OrderBy(user => db.Activities.Where(ride => ride.UserId == user.Id && ride.Status == "completed").Max(ride => (DateTimeOffset?)ride.EndedAtUtc) == null)
+                .ThenByDescending(user => db.Activities.Where(ride => ride.UserId == user.Id && ride.Status == "completed").Max(ride => (DateTimeOffset?)ride.EndedAtUtc)),
+            _ => query.OrderBy(user => user.Email),
+        };
+        var rows = await ordered.ThenBy(user => user.Id)
             .Skip((number - 1) * PageSize).Take(PageSize + 1).ToListAsync(cancellation);
         return Results.Ok(new
         {

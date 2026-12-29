@@ -6,6 +6,12 @@ import { profileKey } from '../../api/profile'
 import { AccountAvatar } from './AccountAvatar'
 import { accountAvatarPath, accountInitials } from './avatarPresentation'
 import { useSession } from './SessionProvider'
+import { Button, ButtonLink } from '../../components/Button'
+import { SearchField } from '../../components/SearchField'
+import { StateMessage } from '../../components/StateMessage'
+import { ArrowDown, ArrowUp, ChevronRight } from 'lucide-react'
+import { Icon } from '../../components/Icon'
+import { canGoNextUserPage, nextUserSort, type UserSort } from './userSort'
 
 type UserNames = { firstName: string; lastName: string; displayName: string }
 type UserFields = UserNames & { email: string }
@@ -91,8 +97,6 @@ function UserRosterRow({ user }: { user: UserRow }) {
   const name =
     userName(user) || user.displayName || user.email || 'Unnamed account'
   const imagePath = accountAvatarPath(user.avatarUrl)
-  let tone = 0
-  for (const char of user.id) tone = (tone * 31 + char.charCodeAt(0)) % 6
   const signIn = user.lastSignedInAtUtc
   const workout = user.lastWorkout
 
@@ -102,7 +106,7 @@ function UserRosterRow({ user }: { user: UserRow }) {
         className="admin-roster__row"
         to={`/admin/users/${encodeURIComponent(user.id)}`}
       >
-        <span className="admin-roster__identity" data-avatar-tone={tone}>
+        <span className="admin-roster__identity">
           <AccountAvatar
             key={imagePath}
             imagePath={imagePath}
@@ -111,7 +115,7 @@ function UserRosterRow({ user }: { user: UserRow }) {
           <strong>{name}</strong>
         </span>
         <span className="admin-roster__email">
-          <span className="admin-roster__label admin-roster__sr-only">
+          <span className="admin-roster__label sr-only">
             Email address:{' '}
           </span>
           {user.email || <RosterUnavailable label="No email address" />}
@@ -141,19 +145,11 @@ function UserRosterRow({ user }: { user: UserRow }) {
             <RosterUnavailable label="No completed workout recorded" />
           )}
         </span>
-        <svg
+        <Icon
+          icon={ChevronRight}
+          size="small"
           className="admin-roster__chevron"
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-        >
-          <path
-            d="m6 3.5 4.5 4.5L6 12.5"
-            fill="none"
-            stroke="currentColor"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
+        />
       </Link>
     </li>
   )
@@ -163,7 +159,7 @@ function RosterUnavailable({ label }: { label: string }) {
   return (
     <>
       <span aria-hidden="true">—</span>
-      <span className="admin-roster__sr-only">{label}</span>
+      <span className="sr-only">{label}</span>
     </>
   )
 }
@@ -172,6 +168,7 @@ export function UserAdministration({ userId }: { userId?: string }) {
   const [input, setInput] = useState('')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
+  const [sort, setSort] = useState('')
   useEffect(() => {
     const term = input.trim()
     if (userId || term === search) return
@@ -182,14 +179,28 @@ export function UserAdministration({ userId }: { userId?: string }) {
     return () => window.clearTimeout(timer)
   }, [input, search, userId])
   const roster = useQuery({
-    queryKey: [...userKey, 'list', search, page],
+    queryKey: [...userKey, 'list', search, page, ...(sort ? [sort] : [])],
     queryFn: async ({ signal }): Promise<UserPage> => {
       const params = new URLSearchParams({ search, page: String(page) })
+      if (sort) params.set('sort', sort)
       return (await accountRequest(`users?${params}`, { signal })).json()
     },
     enabled: !userId,
     retry: false,
+    placeholderData: (previous) => previous,
   })
+
+  function changeSort(column: UserSort) {
+    setSort((current) => nextUserSort(current, column))
+    setPage(1)
+  }
+
+  function sortHeading(label: string, column: UserSort) {
+    const direction = sort === `${column}Asc` ? 'ascending' : sort === `${column}Desc` ? 'descending' : null
+    return <button className="column-sort" type="button" onClick={() => changeSort(column)} aria-label={`${label}${direction ? `, sorted ${direction}` : ', not sorted'}`}>
+      {label}{direction && <Icon icon={direction === 'ascending' ? ArrowUp : ArrowDown} size="small" className="admin-roster__sort-icon" />}
+    </button>
+  }
 
   if (userId) return <UserDetail key={userId} id={userId} />
 
@@ -214,35 +225,59 @@ export function UserAdministration({ userId }: { userId?: string }) {
         )}
       </header>
       <form
-        className="account-form admin-roster__search"
+        className="admin-roster__search"
         role="search"
         onSubmit={submitSearch}
       >
-        <input
-          type="search"
-          aria-label="Search by name or email"
-          placeholder="Search by name or email…"
+        <SearchField
+          label="Search by name or email"
           maxLength={254}
           value={input}
           autoComplete="off"
-          onChange={(event) => setInput(event.target.value)}
+          onChange={setInput}
         />
       </form>
-      {roster.isPending && <p role="status">Loading users…</p>}
+      {roster.isPending && (
+        <StateMessage kind="loading" inset message="Loading users…" />
+      )}
       {roster.error && (
-        <LoadError error={roster.error} retry={() => void roster.refetch()} />
+        <StateMessage
+          kind="error"
+          inset
+          error={roster.error}
+          onRetry={() => void roster.refetch()}
+        />
       )}
       {roster.data && (
         <>
           {roster.data.users.length === 0 ? (
-            <p role="status">No users found.</p>
+            <StateMessage
+              kind="empty"
+              inset
+              headingLevel={3}
+              title="No users found"
+              message="Check the spelling, or search for another name or email."
+              action={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setInput('')
+                    setSearch('')
+                    setPage(1)
+                  }}
+                >
+                  Clear search
+                </Button>
+              }
+            />
           ) : (
             <>
-              <div className="admin-roster__columns" aria-hidden="true">
-                <span>Name</span>
-                <span>Email address</span>
-                <span>Last sign-in</span>
-                <span>Last workout</span>
+              <div className="admin-roster__columns">
+                {sortHeading('Name', 'name')}
+                {sortHeading('Email address', 'email')}
+                {sortHeading('Last sign-in', 'signIn')}
+                {sortHeading('Last workout', 'workout')}
               </div>
               <ul
                 role="list"
@@ -264,22 +299,22 @@ export function UserAdministration({ userId }: { userId?: string }) {
             </span>
             {(page > 1 || roster.data.hasNextPage) && (
               <nav className="admin-roster__pagination" aria-label="User pages">
-                <button
+                <Button
                   type="button"
-                  className="secondary-button"
+                  variant="secondary"
                   disabled={page === 1}
                   onClick={() => setPage(page - 1)}
                 >
                   Previous
-                </button>
-                <button
+                </Button>
+                <Button
                   type="button"
-                  className="secondary-button"
-                  disabled={!roster.data.hasNextPage}
+                  variant="secondary"
+                  disabled={!canGoNextUserPage(roster.isPlaceholderData, roster.data.hasNextPage)}
                   onClick={() => setPage(page + 1)}
                 >
                   Next
-                </button>
+                </Button>
               </nav>
             )}
             <span>
@@ -293,19 +328,6 @@ export function UserAdministration({ userId }: { userId?: string }) {
   )
 }
 
-function LoadError({ error, retry }: { error: Error; retry: () => void }) {
-  return (
-    <>
-      <p className="account-error" role="alert">
-        {error.message}
-      </p>
-      <button type="button" className="secondary-button" onClick={retry}>
-        Try again
-      </button>
-    </>
-  )
-}
-
 function UserDetail({ id }: { id: string }) {
   const path = `users/${encodeURIComponent(id)}`
   const details = useQuery({
@@ -314,12 +336,15 @@ function UserDetail({ id }: { id: string }) {
       (await accountRequest(path, { signal })).json(),
     retry: false,
   })
-  if (details.isPending) return <p role="status">Loading user…</p>
+  if (details.isPending)
+    return <StateMessage kind="loading" message="Loading user…" />
   if (!details.data)
     return (
-      <div className="profile-card admin-controls">
-        <LoadError error={details.error} retry={() => void details.refetch()} />
-      </div>
+      <StateMessage
+        kind="error"
+        error={details.error}
+        onRetry={() => void details.refetch()}
+      />
     )
   return <UserEditor details={details.data} path={path} />
 }
@@ -453,31 +478,33 @@ function UserEditor({ details, path }: { details: UserDetails; path: string }) {
               Changing the email address may end this user’s active sessions.
             </p>
           )}
-          <button
-            type="submit"
-            className="primary-button"
-            disabled={!hasChanges || Boolean(draftStale) || busy}
-          >
-            {save.isPending ? 'Saving…' : 'Save changes'}
-          </button>
+          <div className="button-row">
+            {draftStale && (
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={busy}
+                onClick={() => {
+                  setDraft(null)
+                  save.reset()
+                }}
+              >
+                Discard edits and use saved details
+              </Button>
+            )}
+            <Button
+              type="submit"
+              variant="primary"
+              disabled={!hasChanges || Boolean(draftStale) || busy}
+            >
+              {save.isPending ? 'Saving…' : 'Save changes'}
+            </Button>
+          </div>
           {save.isSuccess && <p role="status">Changes saved.</p>}
           {save.error && (
             <p className="account-error" role="alert">
               {save.error.message}
             </p>
-          )}
-          {draftStale && (
-            <button
-              type="button"
-              className="secondary-button"
-              disabled={busy}
-              onClick={() => {
-                setDraft(null)
-                save.reset()
-              }}
-            >
-              Discard edits and use saved details
-            </button>
           )}
         </form>
       </section>
@@ -500,16 +527,16 @@ function UserEditor({ details, path }: { details: UserDetails; path: string }) {
             Save the new email address before sending a reset link.
           </p>
         )}
-        <button
+        <Button
           type="button"
-          className="secondary-button"
+          variant="secondary"
           disabled={
             !passwordResetAvailable || !user.email || emailChanged || busy
           }
           onClick={() => reset.mutate(user.email)}
         >
           {reset.isPending ? 'Sending…' : 'Send password reset link'}
-        </button>
+        </Button>
         {reset.isSuccess && (
           <p role="status">The mail server accepted the reset email.</p>
         )}
@@ -539,14 +566,29 @@ function UserBluetoothDebug({ id }: { id: string }) {
     >
       <h2 id="admin-user-bluetooth-debug">Bluetooth diagnostics</h2>
       {rides.isPending && (
-        <p role="status">Loading rides with Bluetooth diagnostics…</p>
+        <StateMessage
+          kind="loading"
+          inset
+          message="Loading rides with Bluetooth diagnostics…"
+        />
       )}
       {rides.error && (
-        <LoadError error={rides.error} retry={() => void rides.refetch()} />
+        <StateMessage
+          kind="error"
+          inset
+          error={rides.error}
+          onRetry={() => void rides.refetch()}
+        />
       )}
       {rides.data &&
         (rides.data.rides.length === 0 ? (
-          <p>No Bluetooth diagnostics have synced for this user.</p>
+          <StateMessage
+            kind="empty"
+            inset
+            headingLevel={3}
+            title="No Bluetooth diagnostics"
+            message="No Bluetooth diagnostics have synced for this user."
+          />
         ) : (
           <ul
             className="admin-user-list"
@@ -579,13 +621,13 @@ function UserBluetoothDebug({ id }: { id: string }) {
                     </dd>
                   </div>
                 </dl>
-                <a
-                  className="secondary-button"
+                <ButtonLink
+                  variant="secondary"
                   href={`/api/v1/account/${path}/${encodeURIComponent(ride.activityId)}`}
                   download
                 >
                   Download events
-                </a>
+                </ButtonLink>
               </li>
             ))}
           </ul>

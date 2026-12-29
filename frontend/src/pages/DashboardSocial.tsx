@@ -3,6 +3,10 @@ import { Link } from 'react-router-dom'
 import { AccountAvatar } from '../features/account/AccountAvatar'
 import { accountInitials } from '../features/account/avatarPresentation'
 import type { LiveRideRow, RecentRide } from '../features/social/contracts'
+import { ButtonLink } from '../components/Button'
+import { StateMessage } from '../components/StateMessage'
+import { ArrowRight, ChevronRight } from 'lucide-react'
+import { Icon } from '../components/Icon'
 
 interface DashboardSocialData {
   onlineCount: number
@@ -53,8 +57,10 @@ export function DashboardSocial({ ownerId, locale, timeZone }: {
           </p>
         )}
       </header>
-      {query.isPending && <p className="dashboard-note" role="status">Loading social activity…</p>}
-      {query.isError && <p className="dashboard-note" role="status">Couldn’t load social activity.</p>}
+      {query.isPending && <StateMessage kind="loading" inset message="Loading social activity…" />}
+      {query.isError && (
+        <StateMessage kind="error" inset error="Couldn’t load social activity." onRetry={() => void query.refetch()} />
+      )}
       {data && (
         <>
           {data.liveRides.length > 0 && (
@@ -74,13 +80,14 @@ export function DashboardSocial({ ownerId, locale, timeZone }: {
                       <RideTitle riderName={ride.riderName} workoutName={ride.workoutName ?? 'Free ride'} />
                       {ride.state === 'paused' && <span>Paused</span>}
                     </span>
-                    <Link
-                      className="secondary-button dashboard-social__watch"
+                    <ButtonLink
+                      variant="secondary"
+                      className="dashboard-social__watch"
                       to={`/social?watch=${encodeURIComponent(ride.id)}`}
                       aria-label={`Watch ${ride.riderName}`}
                     >
                       Watch
-                    </Link>
+                    </ButtonLink>
                   </li>
                 ))}
               </ul>
@@ -107,7 +114,7 @@ export function DashboardSocial({ ownerId, locale, timeZone }: {
                           <RideTitle riderName={ride.riderName} workoutName={ride.name} />
                           <time dateTime={ride.endedAtUtc}>{date.format(new Date(ride.endedAtUtc))}</time>
                         </span>
-                        <span aria-hidden="true">›</span>
+                        <Icon icon={ChevronRight} size="small" />
                       </Link>
                     </li>
                   )
@@ -116,12 +123,14 @@ export function DashboardSocial({ ownerId, locale, timeZone }: {
             </section>
           )}
           {!data.liveRides.length && !data.recentRides.length && (
-            <p className="dashboard-note">No friends are live or have shared recent rides.</p>
+            <StateMessage kind="empty" inset headingLevel={3} title="Nothing from friends yet"
+              message="No friends are live or have shared recent rides."
+              action={<ButtonLink variant="secondary" to="/social/people">Find people</ButtonLink>} />
           )}
         </>
       )}
       <Link className="dashboard-link dashboard-social__link" to="/social">
-        View Social <span aria-hidden="true">→</span>
+        View Social <Icon icon={ArrowRight} size="small" />
       </Link>
     </section>
   )

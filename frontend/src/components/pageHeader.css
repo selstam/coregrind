@@ -1,0 +1,55 @@
+.page-header {
+  min-width: 0;
+  margin-block-end: var(--cg-space-16);
+}
+/* Pages that lay out their sections in a grid already leave a gap below the header. */
+:is(.calendar-page, .plans-page, .dashboard-page, .activity-details) > .page-header {
+  margin-block-end: 0;
+}
+.page-header__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--cg-space-12) var(--cg-space-16);
+}
+.page-header__text {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+/* The selectors outrank page-wide heading and paragraph styles such as .content h1. */
+.page-header .page-header__title {
+  margin: 0;
+  font-size: var(--cg-font-size-page-title);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  overflow-wrap: anywhere;
+}
+.page-header .page-header__subtitle {
+  margin-block-start: var(--cg-space-8);
+  color: var(--cg-text-secondary);
+  font-size: var(--cg-font-size-body);
+  overflow-wrap: anywhere;
+}
+.page-header .page-header__subtitle > * {
+  margin: 0;
+}
+.page-header .page-header__subtitle > * + * {
+  margin-block-start: var(--cg-space-4);
+}
+.page-header .page-header__overline {
+  margin: 0 0 var(--cg-space-8);
+  color: var(--cg-text-secondary);
+}
+.page-header__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cg-space-8);
+}
+.page-header__actions > [role='alert'] {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--cg-status-error);
+}

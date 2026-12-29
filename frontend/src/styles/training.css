@@ -2,8 +2,8 @@
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-block: 12px;
+  gap: var(--cg-space-12);
+  margin-block: var(--cg-space-12);
 }
 .activity-sync-status > .studio-error {
   flex-basis: 100%;
@@ -12,50 +12,45 @@
 .training-session-page,
 .training-summary-page {
   min-height: 100dvh;
-  padding: clamp(12px, 2vw, 28px);
+  padding: clamp(var(--cg-space-12), 2vw, var(--cg-space-24));
   color: var(--cg-text-primary);
 }
 .activity-analysis {
-  margin: 20px 0;
+  margin: var(--cg-space-16) 0;
 }
 .activity-analysis details {
-  margin: 16px 0;
+  margin: var(--cg-space-16) 0;
 }
 .activity-analysis summary {
   cursor: pointer;
-  padding: 12px 0;
+  padding: var(--cg-space-12) 0;
 }
 .training-session-page {
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: var(--cg-space-16);
 }
 body:has(.training-session-page) {
   min-height: 100dvh;
 }
-.training-session-page :is(button, .primary-button, .secondary-button),
-.training-return :is(button, .primary-button) {
+/* Icon-only and stepper controls. Button components are styled in buttons.css. */
+.training-session-page :is(button, .icon-button):where(:not(.button)) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: var(--cg-space-8);
   min-height: 48px;
   min-width: 48px;
-  padding: 10px 16px;
-  border-radius: 7px;
+  padding: var(--cg-space-8) var(--cg-space-16);
+  border-radius: var(--cg-radius-control);
   border: 1px solid var(--cg-border-strong);
   background: var(--cg-surface-raised);
   color: var(--cg-text-primary);
-  font-size: 0.9rem;
+  font-size: var(--cg-font-size-body);
   font-weight: 650;
   cursor: pointer;
 }
-.training-session-page .primary-button,
-.training-return .primary-button {
-  background: var(--cg-color-primary);
-  color: var(--cg-color-on-primary);
-}
-.training-session-page button:disabled {
+.training-session-page button:where(:not(.button)):disabled {
   opacity: 0.5;
   cursor: not-allowed;
 }
@@ -64,16 +59,12 @@ body:has(.training-session-page) {
   outline: 3px solid var(--cg-focus-ring);
   outline-offset: 3px;
 }
-.training-summary-page {
-  max-width: 1200px;
-  margin: auto;
-}
 .training-dock__header,
 .training-progress {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: var(--cg-space-16);
 }
 .training-dock-space {
   flex: 1;
@@ -84,22 +75,22 @@ body:has(.training-session-page) {
 }
 .training-dock {
   position: relative;
-  padding: clamp(12px, 1.5vw, 22px);
+  padding: clamp(var(--cg-space-12), 1.5vw, var(--cg-space-24));
   border: 1px solid var(--cg-border-strong);
-  border-radius: 16px;
+  border-radius: var(--cg-radius-card);
   background: var(--cg-surface-panel);
   box-shadow: 0 12px 32px var(--cg-shadow);
-  padding-bottom: max(16px, env(safe-area-inset-bottom));
+  padding-bottom: max(var(--cg-space-16), env(safe-area-inset-bottom));
 }
 .training-dock__header {
-  padding-bottom: 12px;
-  font-size: 0.9rem;
+  padding-bottom: var(--cg-space-12);
+  font-size: var(--cg-font-size-secondary);
   flex-wrap: wrap;
 }
 .training-dock__title {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: var(--cg-space-16);
   min-width: 0;
 }
 .training-dock__title img {
@@ -109,16 +100,16 @@ body:has(.training-session-page) {
 }
 .training-dock__title h1 {
   margin: 0;
-  font-size: 1.1rem;
+  font-size: var(--cg-font-size-body);
   overflow-wrap: anywhere;
 }
 .training-dock__sources {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 16px;
+  gap: var(--cg-space-8) var(--cg-space-16);
   color: var(--cg-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--cg-font-size-body);
 }
 .training-device-indicators,
 .training-device-indicators__group {
@@ -126,22 +117,22 @@ body:has(.training-session-page) {
   align-items: center;
   max-width: 100%;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: var(--cg-space-4);
 }
 .training-device-indicators {
   flex: 0 0 auto;
-  column-gap: 10px;
+  column-gap: var(--cg-space-8);
 }
 .training-device-indicator,
 .training-dock__watchers {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  padding: 2px 6px;
+  gap: var(--cg-space-4);
+  padding: 2px var(--cg-space-8);
   border: 1px solid currentColor;
-  border-radius: 999px;
+  border-radius: var(--cg-radius-full);
   min-height: 23px;
-  font-size: 0.72rem;
+  font-size: var(--cg-font-size-small);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -178,7 +169,7 @@ body:has(.training-session-page) {
   translate: -50% -50%;
   padding: 0.2em 0.6em;
   border: 1px solid var(--cg-border-strong);
-  border-radius: 999px;
+  border-radius: var(--cg-radius-full);
   background: var(--cg-surface-raised);
   color: var(--cg-text-primary);
   font-size: clamp(1.25rem, 3vmin, 2rem);
@@ -243,7 +234,7 @@ body:has(.training-session-page) {
 .training-device-indicator--erg {
   justify-content: center;
   min-width: 44px;
-  padding-inline: 3px;
+  padding-inline: var(--cg-space-4);
 }
 .training-device-indicator--erg[data-state='active'] {
   color: var(--cg-status-erg-active);
@@ -260,20 +251,19 @@ body:has(.training-session-page) {
 .training-sensor-toggle {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--cg-space-8);
   min-height: 48px;
   cursor: pointer;
 }
 .training-sensor-toggle input {
   width: 22px;
   height: 22px;
-  accent-color: var(--cg-color-primary);
 }
 .training-primary {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 12px;
-  padding: 10px 0 15px;
+  gap: var(--cg-space-12);
+  padding: var(--cg-space-8) 0 var(--cg-space-16);
   border-bottom: 1px solid var(--cg-border);
 }
 .training-primary.training-primary--free-ride,
@@ -316,24 +306,34 @@ body:has(.training-session-page) {
   }
 }
 .training-metric {
+  container-type: inline-size;
   min-width: 0;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 .training-metric__label {
   display: block;
-  font-size: calc(0.68rem * (1 + (var(--cg-metric-scale, 1) - 1) / 2));
+  font-size: var(--cg-font-size-body);
   font-weight: 700;
   color: var(--cg-text-muted);
-  letter-spacing: 0.07em;
-  margin-bottom: 6px;
+  letter-spacing: 0.04em;
+  margin-bottom: var(--cg-space-8);
+}
+/* WORKOUT ELAPSED is almost eleven times as wide as its text is high, so it stays on one line in every column. */
+.training-metric__label--long {
+  font-size: clamp(var(--cg-font-size-small), 9.2cqi, var(--cg-font-size-body));
+}
+@media (max-width: 900px) {
+  .training-dock .training-metric__label--long {
+    letter-spacing: -0.02em;
+  }
 }
 .training-metric > div {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-items: baseline;
-  column-gap: 4px;
+  column-gap: var(--cg-space-4);
 }
 .training-metric__value {
   white-space: nowrap;
@@ -356,19 +356,19 @@ body:has(.training-session-page) {
 .training-secondary {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
-  padding: 12px 0;
+  gap: var(--cg-space-8);
+  padding: var(--cg-space-12) 0;
 }
 .training-secondary strong {
-  font-size: 1.25rem;
+  font-size: var(--cg-font-size-card-title);
 }
 .training-profile {
-  margin: 8px 0;
+  margin: var(--cg-space-8) 0;
 }
 .training-profile__chart {
   display: grid;
   grid-template-columns: 3.5rem minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--cg-space-8);
   height: 140px;
 }
 .training-profile__chart--dual {
@@ -384,8 +384,8 @@ body:has(.training-session-page) {
   left: 0;
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 0.65rem;
+  gap: var(--cg-space-12);
+  font-size: var(--cg-font-size-small);
   line-height: 1;
   white-space: nowrap;
 }
@@ -393,7 +393,7 @@ body:has(.training-session-page) {
   content: '';
   display: inline-block;
   width: 14px;
-  margin-right: 4px;
+  margin-right: var(--cg-space-4);
   vertical-align: middle;
   border-top: 2px solid currentColor;
 }
@@ -409,7 +409,8 @@ body:has(.training-session-page) {
 .training-profile__scale {
   position: relative;
   color: var(--cg-text-muted);
-  font-size: 0.7rem;
+  font-size: var(--cg-font-size-small);
+  line-height: 1.1;
   font-variant-numeric: tabular-nums;
 }
 .training-profile__scale > span {
@@ -417,9 +418,10 @@ body:has(.training-session-page) {
   right: 0;
   transform: translateY(-50%);
 }
+/* On the line above the highest number, which is always at the top of the plot (22 of 145). */
 .training-profile__scale > .training-profile__unit {
-  top: 0;
-  transform: none;
+  top: calc(22 / 145 * 100%);
+  transform: translateY(-150%);
   font-weight: 650;
 }
 .training-profile__chart--dual > .training-profile__scale:last-child > span {
@@ -436,70 +438,104 @@ body:has(.training-session-page) {
   width: 100%;
   height: 140px;
 }
+/*
+ * Between the numbers and the controls. Every message is shown here: over the
+ * graphs, or in the space this keeps free when the graphs are hidden.
+ */
+.training-stage {
+  position: relative;
+  min-height: clamp(4.5rem, 20dvh - 3rem, 9rem);
+}
+.training-coaching-overlay,
+.training-message-area {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.training-message-area {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.training-coaching-overlay,
+.training-state-overlay {
+  z-index: 30;
+}
+.training-state-overlay {
+  justify-content: center;
+  font-size: clamp(1.05rem, 2vw, 1.5rem);
+}
+.training-state-overlay--countdown {
+  font-size: clamp(3rem, 12dvh, 4rem);
+}
+.training-coaching-overlay {
+  opacity: 0;
+  transition: opacity 240ms ease-in-out;
+  /* Message sizes. fitMessage.ts shrinks a message that is too high for the stage. */
+  font-size: clamp(1.05rem, 2vw, 1.5rem);
+}
+.training-coaching-overlay--small {
+  font-size: clamp(0.9rem, 1.4vw, 1.15rem);
+}
+.training-coaching-overlay--large {
+  font-size: clamp(1.4rem, 3.5vw, 2.5rem);
+}
+.training-coaching-overlay.is-visible {
+  opacity: 1;
+}
+.training-coaching-overlay .training-message-area {
+  justify-content: flex-end;
+}
+.training-coaching,
+.training-countdown {
+  /* Stays on the screen while a short window shows only part of the stage. */
+  position: sticky;
+  bottom: var(--cg-space-8);
+  flex: none;
+  width: min(760px, 100%);
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--cg-border-strong);
+  border-radius: var(--cg-radius-control);
+  background: var(--cg-surface-raised);
+  box-shadow: 0 8px 24px var(--cg-shadow);
+  font-size: var(--cg-message-fit, 100%);
+  text-align: center;
+}
 .training-coaching {
   display: flex;
   justify-content: center;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 16px;
-  padding: 12px;
-  margin: 0;
-  border-radius: 6px;
-  background: var(--cg-surface-raised);
-  text-align: center;
-  font-size: clamp(1.05rem, 2vw, 1.5rem);
+  gap: var(--cg-space-4) var(--cg-space-16);
+  padding: var(--cg-space-12);
+  line-height: 1.35;
   overflow-wrap: anywhere;
 }
-.training-coaching-overlay,
-.training-state-overlay {
-  z-index: 30;
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(760px, calc(100% - 32px));
-  max-height: 60dvh;
+.training-coaching-overlay--large .training-coaching {
+  width: min(960px, 100%);
+}
+.training-coaching[data-tight] {
+  gap: 0 var(--cg-space-8);
+  padding: var(--cg-space-4) var(--cg-space-8);
+  line-height: 1.25;
+}
+/* Only text that is too long even at the smallest size. */
+.training-coaching[data-tight='lines'] > span {
+  display: -webkit-box;
   overflow: hidden;
-  pointer-events: none;
-}
-.training-state-overlay {
-  position: fixed;
-  top: 18dvh;
-}
-.training-coaching-overlay {
-  position: absolute;
-  max-height: min(60dvh, var(--cg-coaching-space, 0px));
-  opacity: 0;
-  transition: opacity 240ms ease-in-out;
-}
-.training-coaching-overlay.is-visible {
-  opacity: 1;
-}
-/* Message sizes; wrapping and fitting keep every size inside the overlay. */
-.training-coaching-overlay {
-  --cg-coaching-font-size: clamp(1.05rem, 2vw, 1.5rem);
-  font-size: var(--cg-coaching-font-size);
-}
-.training-coaching-overlay--small {
-  --cg-coaching-font-size: clamp(0.9rem, 1.4vw, 1.15rem);
-}
-.training-coaching-overlay--large {
-  --cg-coaching-font-size: clamp(1.4rem, 3.5vw, 2.5rem);
-  width: min(960px, calc(100% - 32px));
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--cg-message-lines);
 }
 .training-coaching-overlay .training-coaching {
   animation: training-coaching-appear 240ms ease-out;
   transition: none;
-  font-size: var(--cg-coaching-fit, 100%);
   font-weight: 750;
   color: var(--cg-color-primary);
   background: color-mix(in srgb, var(--cg-surface-raised) 85%, transparent);
 }
 .training-coaching-overlay .training-coaching > * {
   transition: none;
-}
-.training-coaching-overlay .training-coaching,
-.training-state-overlay {
-  border: 1px solid var(--cg-border-strong);
-  box-shadow: 0 8px 24px var(--cg-shadow);
 }
 @keyframes training-coaching-appear {
   from {
@@ -518,54 +554,43 @@ body:has(.training-session-page) {
   }
 }
 .training-coaching strong + span {
-  font-size: 0.9rem;
+  font-size: max(var(--cg-font-size-small), min(1em, var(--cg-font-size-body)));
   color: var(--cg-text-secondary);
 }
 .training-countdown {
-  text-align: center;
-  font-size: 4rem;
   font-weight: 800;
+  line-height: 1.3;
   font-variant-numeric: tabular-nums;
-  background: var(--cg-surface-raised);
-  border-radius: 6px;
 }
 .training-countdown__label {
   display: block;
-  font-size: 0.9rem;
+  font-size: var(--cg-font-size-body);
 }
 .training-controls {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
-  gap: 16px;
-  margin: 14px 0;
+  gap: var(--cg-space-16);
+  margin: var(--cg-space-12) 0;
 }
 .training-intensity {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: var(--cg-space-8);
   font-variant-numeric: tabular-nums;
   justify-self: start;
 }
 .training-intensity > strong {
   min-width: 4rem;
   text-align: center;
-  font-size: 1.2rem;
+  font-size: var(--cg-font-size-card-title);
 }
 .training-intensity small {
   display: block;
-  font-size: 0.62rem;
+  font-size: var(--cg-font-size-body);
   color: var(--cg-text-muted);
 }
-.training-controls button,
-.training-intensity button {
-  min-width: 48px;
-  min-height: 48px;
-}
 .training-controls .training-play {
-  min-height: 56px;
-  min-width: 170px;
-  font-size: 1.15rem;
   justify-self: center;
 }
 .training-controls > .studio-actions {
@@ -579,7 +604,7 @@ body:has(.training-session-page) {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px;
+  gap: var(--cg-space-8);
 }
 @media (max-width: 800px) {
   .training-ride-erg {
@@ -590,7 +615,7 @@ body:has(.training-session-page) {
   }
 }
 .training-progress {
-  font-size: 0.72rem;
+  font-size: var(--cg-font-size-body);
   color: var(--cg-text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -601,26 +626,32 @@ body:has(.training-session-page) {
   flex: 1;
   min-width: 30px;
   height: 8px;
-  accent-color: var(--cg-color-primary);
 }
 .training-setting {
   display: flex;
-  gap: 10px;
+  gap: var(--cg-space-8);
   align-items: center;
   flex-wrap: wrap;
-  margin: 14px 0;
+  margin: var(--cg-space-12) 0;
 }
 .training-setting input:not([type='checkbox']),
 .training-setting textarea {
   flex: 1;
   min-width: min(250px, 100%);
 }
-.training-setting textarea {
-  min-height: 100px;
-}
 .training-setting input[type='checkbox'] {
   width: 22px;
   height: 22px;
+}
+/* Lists and the slider line up in one column beside their labels. */
+.training-setting--value {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+}
+.training-setting--value > :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  margin: 0;
 }
 .training-return {
   position: sticky;
@@ -629,10 +660,10 @@ body:has(.training-session-page) {
   flex-wrap: wrap;
   justify-content: space-between;
   align-items: center;
-  gap: 12px;
+  gap: var(--cg-space-12);
   background: var(--cg-surface-raised);
   color: var(--cg-text-primary);
-  padding: 12px 24px;
+  padding: var(--cg-space-12) var(--cg-space-24);
   border-top: 2px solid var(--cg-color-primary);
   z-index: 20;
 }
@@ -641,7 +672,7 @@ body:has(.training-session-page) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .training-secondary {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
   .training-controls {
     grid-template-columns: minmax(0, 1fr);
@@ -660,29 +691,39 @@ body:has(.training-session-page) {
 @media (max-width: 480px) {
   .training-session-page {
     gap: 0;
-    padding: 8px;
+    padding: var(--cg-space-8);
   }
   .training-dock-space {
     min-height: 0;
   }
   .training-dock {
-    padding: 8px 10px max(8px, env(safe-area-inset-bottom));
+    padding: var(--cg-space-8) var(--cg-space-8) max(var(--cg-space-8), env(safe-area-inset-bottom));
   }
   .training-dock__header {
-    gap: 6px 12px;
-    padding-bottom: 4px;
+    gap: var(--cg-space-8) var(--cg-space-12);
+    padding-bottom: var(--cg-space-4);
+  }
+  /* Sensors is beside the title, and the indicators have the next row. */
+  .training-dock__title {
+    flex: 1 1 0;
   }
   .training-dock__sources {
-    gap: 4px 8px;
+    display: contents;
   }
+  .training-dock__sources > :not(.button) {
+    order: 1;
+    flex: 1 0 100%;
+  }
+  /* The middle column is wide enough for WORKOUT ELAPSED on one line. */
   .training-primary,
   .training-secondary {
-    gap: 6px 4px;
-    padding-block: 6px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr) minmax(0, 1fr);
+    gap: var(--cg-space-8) var(--cg-space-4);
+    padding-block: var(--cg-space-8);
   }
   .training-dock .training-metric__label {
     margin-bottom: 2px;
-    letter-spacing: 0.03em;
+    letter-spacing: 0;
   }
   .training-primary strong {
     font-size: calc(1.25rem * var(--cg-metric-scale, 1));
@@ -693,12 +734,9 @@ body:has(.training-session-page) {
   .training-primary .training-metric__target {
     font-size: calc(0.9rem * var(--cg-metric-scale, 1));
   }
-  .training-secondary strong {
-    font-size: calc(1rem * var(--cg-metric-scale, 1));
-  }
   .training-dock .training-profile {
     --training-chart-height: clamp(68px, 11dvh, 108px);
-    margin-block: 6px;
+    margin-block: var(--cg-space-12) var(--cg-space-8);
   }
   .training-dock .training-profile__chart,
   .training-dock .training-profile svg {
@@ -707,35 +745,31 @@ body:has(.training-session-page) {
   .training-dock .training-profile__chart {
     --training-chart-axis-width: 2.75rem;
     grid-template-columns: var(--training-chart-axis-width) minmax(0, 1fr);
-    gap: 4px;
+    gap: var(--cg-space-4);
   }
   .training-dock .training-profile__chart--dual {
     grid-template-columns:
       var(--training-chart-axis-width) minmax(0, 1fr)
       var(--training-chart-axis-width);
   }
-  .training-dock .training-profile__scale {
-    line-height: 1;
-  }
   .training-controls {
     grid-template-columns: auto minmax(0, 1fr);
-    gap: 8px;
-    margin: 8px 0;
+    gap: var(--cg-space-8);
+    margin: var(--cg-space-8) 0;
   }
   .training-controls .training-play {
     grid-row: auto;
     justify-self: stretch;
-    min-width: 0;
-    padding-inline: 8px;
-    font-size: 1rem;
-    text-align: center;
   }
   .training-intensity {
-    gap: 4px;
+    gap: var(--cg-space-4);
   }
   .training-intensity > strong {
     min-width: 2.75rem;
-    font-size: 1rem;
+    font-size: var(--cg-font-size-body);
+  }
+  .training-intensity small {
+    font-size: var(--cg-font-size-small);
   }
   .training-controls > .studio-actions {
     grid-column: 1 / -1;
@@ -744,14 +778,50 @@ body:has(.training-session-page) {
     display: none;
   }
   .training-progress {
-    gap: 6px;
-    font-size: 0.65rem;
+    gap: var(--cg-space-8);
   }
   .training-dock__title {
-    gap: 10px;
+    gap: var(--cg-space-8);
   }
   .training-dock__title img {
     width: 85px;
+  }
+}
+
+/* Phone on its side: keep the header on one row so the graph stays in view. */
+@media (min-width: 481px) and (max-height: 480px) {
+  .training-dock__sources {
+    column-gap: var(--cg-space-8);
+  }
+  .training-device-indicators,
+  .training-device-indicators__group {
+    gap: var(--cg-space-4);
+  }
+  .training-dock__sources
+    :is(.training-device-indicator, .training-dock__watchers) {
+    gap: var(--cg-space-4);
+    padding-inline: var(--cg-space-4);
+  }
+  .training-session-page {
+    gap: 0;
+    padding: var(--cg-space-8);
+  }
+  .training-dock-space {
+    min-height: 0;
+  }
+  .training-dock__header {
+    padding-bottom: var(--cg-space-4);
+  }
+  .training-primary,
+  .training-secondary {
+    padding-block: var(--cg-space-8);
+  }
+  .training-metric__label {
+    margin-bottom: 2px;
+    letter-spacing: 0;
+  }
+  .training-controls {
+    margin-block: var(--cg-space-8);
   }
 }
 
@@ -765,12 +835,17 @@ body:has(.training-session-page) {
     flex: 1;
     flex-direction: column;
   }
+  .training-dock .training-stage {
+    display: flex;
+    flex: 1 0 auto;
+    flex-direction: column;
+  }
   .training-dock .training-graphs {
     display: grid;
     flex: 1 0 0;
     grid-auto-rows: minmax(100px, 1fr);
-    gap: 8px;
-    margin-block: 8px;
+    gap: var(--cg-space-8);
+    margin-block: var(--cg-space-8);
   }
   .training-dock .training-profile {
     display: grid;
@@ -801,21 +876,17 @@ body:has(.training-session-page) {
     flex: 1;
     flex-direction: column;
   }
-  .training-state-overlay {
-    top: 50dvh;
-    transform: translate(-50%, -50%);
-  }
   .training-controls {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     margin-block-start: auto;
-    padding-block-start: 14px;
+    padding-block-start: var(--cg-space-12);
   }
   .training-controls .training-play {
     grid-row: auto;
   }
   .training-intensity {
     justify-self: start;
-    gap: 6px;
+    gap: var(--cg-space-8);
   }
   .training-intensity > strong {
     min-width: 3.25rem;

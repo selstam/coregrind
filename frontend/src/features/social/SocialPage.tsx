@@ -7,7 +7,8 @@ import {
 } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { formatDuration, formatTarget } from '@coregrind/workout-core'
-import { PageBreadcrumb } from '../../components/PageBreadcrumb'
+import { PageHeader } from '../../components/PageHeader'
+import { StateMessage } from '../../components/StateMessage'
 import { AccountAvatar } from '../account/AccountAvatar'
 import { accountInitials } from '../account/avatarPresentation'
 import { FriendsPanel } from './FriendsPanel'
@@ -16,7 +17,10 @@ import { LivePowerChart } from './LivePowerChart'
 import { initialViewerState, LiveViewer, type ViewerState } from './viewer'
 import { liveStaleMilliseconds } from './liveConnection'
 import type { RideInterval, RideTarget } from './contracts'
+import { Button } from '../../components/Button'
 import './social.css'
+import { PartyPopper, X } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 const narrowWatch = '(max-width: 1000px)'
 const metricFormatter = new Intl.NumberFormat(undefined, {
@@ -95,8 +99,7 @@ export function SocialPage() {
 
   return (
     <div className="social">
-      <PageBreadcrumb current="Social" />
-      <h1>Social</h1>
+      <PageHeader title="Social" />
       <div className={`social__layout${watching ? '' : ' social__layout--overview'}`}>
         <section
           className="social__panel social__list"
@@ -105,12 +108,25 @@ export function SocialPage() {
           <h2 id="social-live-heading" ref={listHeading} tabIndex={-1}>
             Live now
           </h2>
-          {!state.connected && !state.loading && (
-            <p role="status">Reconnecting to live rides…</p>
+          {(state.loading || !state.connected) && (
+            <StateMessage
+              kind="loading"
+              inset
+              message={
+                state.loading
+                  ? 'Loading live rides…'
+                  : 'Reconnecting to live rides…'
+              }
+            />
           )}
-          {state.loading && <p role="status">Loading live rides…</p>}
           {state.connected && !rides.length && (
-            <p role="status">No riders live right now</p>
+            <StateMessage
+              kind="empty"
+              inset
+              headingLevel={3}
+              title="No riders live right now"
+              message="Live rides shared with you appear here."
+            />
           )}
           <ul>
             {rides.map((ride) => (
@@ -139,9 +155,9 @@ export function SocialPage() {
                     {ride.state === 'paused' && ' · Paused'}
                   </span>
                 </div>
-                <button
+                <Button
                   type="button"
-                  className="secondary-button social__watch-button"
+                  variant="secondary"
                   aria-label={
                     ride.id === watching
                       ? `Watching ${ride.riderName}`
@@ -155,7 +171,7 @@ export function SocialPage() {
                   onClick={() => watch(ride.id)}
                 >
                   {ride.id === watching ? 'Watching' : 'Watch'}
-                </button>
+                </Button>
               </li>
             ))}
           </ul>
@@ -238,7 +254,7 @@ function WatchPanel({
         <>
           {snapshot && (
             <span className="social__cheer-count" role="status">
-              <span aria-hidden="true">👏</span>{' '}
+              <Icon icon={PartyPopper} size="small" />
               {metricFormatter.format(snapshot.cheerCount ?? 0)}
               <span className="social__cheer-count-label">
                 {' '}
@@ -247,9 +263,9 @@ function WatchPanel({
             </span>
           )}
           {!unavailable && (
-            <button
+            <Button
               type="button"
-              className="primary-button social__cheer-button"
+              variant="primary"
               disabled={
                 !latest ||
                 !cheerReady ||
@@ -261,8 +277,9 @@ function WatchPanel({
               }
               onClick={onCheer}
             >
-              <span aria-hidden="true">👏</span> Cheer
-            </button>
+              <Icon icon={PartyPopper} />
+              Cheer
+            </Button>
           )}
         </>
       }
@@ -427,12 +444,12 @@ function ResponsiveWatchPanel({
           {actions}
           <button
             type="button"
-            className="secondary-button social__close"
+            className="icon-button social__close"
             onClick={onClose}
             ref={closeButton}
             aria-label="Close watch view"
           >
-            <span aria-hidden="true">×</span>
+            <Icon icon={X} />
           </button>
         </div>
       </div>

@@ -1,17 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 import { abandonPlan, calendarKey, type ActivePlan, type PlanCatalogItem } from '../../api/calendar'
-import { CalendarDialog } from '../calendar/CalendarDialogs'
+import { Dialog } from '../../components/Dialog'
 import { displayDate, mondayOf } from '../calendar/calendarDates'
 import { workoutFocusLabel } from '../workouts/workoutFocus'
 import {
   dayChartDescription, dayIntensities, dayIntensity, formatMinutes, planWeeks, weekdayNames, weekdayShort, weeklyHours,
   weeklySessions,
 } from './planCatalog'
-import { CalendarIcon, ClockIcon, SessionsIcon } from './PlanIcons'
 import '../calendar/calendar.css'
 import './plans.css'
 import { scheduleName } from '../calendar/scheduleName'
+import { Button, ButtonLink } from '../../components/Button'
+import { ArrowRight, Calendar, Clock, Layers } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 export const planPath = (plan: { id: string; version: number }) => `/plans/${plan.id}/${plan.version}`
 
@@ -64,9 +66,9 @@ export function PlanIntensityLegend() {
 export function PlanFacts({ plan }: { plan: PlanCatalogItem }) {
   return (
     <div className="plan-facts">
-      <span><CalendarIcon />{planWeeks(plan.summary.weekCount)}</span>
-      <span><SessionsIcon />{weeklySessions(plan.summary)}</span>
-      <span><ClockIcon />{weeklyHours(plan.summary)}</span>
+      <span><Icon icon={Calendar} size="small" />{planWeeks(plan.summary.weekCount)}</span>
+      <span><Icon icon={Layers} size="small" />{weeklySessions(plan.summary)}</span>
+      <span><Icon icon={Clock} size="small" />{weeklyHours(plan.summary)}</span>
     </div>
   )
 }
@@ -80,9 +82,9 @@ export function PlanCard({ plan }: { plan: PlanCatalogItem }) {
       <PlanFacts plan={plan} />
       {plan.description && <p className="plan-card__description">{plan.description}</p>}
       {/* The title is the card's link for keyboards and screen readers; this is the same link drawn as a button. */}
-      <Link to={planPath(plan)} className="primary-button plan-card__button" aria-hidden="true" tabIndex={-1}>
-        View plan <span aria-hidden="true">→</span>
-      </Link>
+      <ButtonLink to={planPath(plan)} variant="primary" className="plan-card__button" aria-hidden="true" tabIndex={-1}>
+        View plan <Icon icon={ArrowRight} />
+      </ButtonLink>
     </article>
   )
 }
@@ -111,11 +113,11 @@ export function ActivePlanBanner({ plan, onAbandon }: { plan: ActivePlan; onAban
       </div>
       <PlanDayChart days={plan.weekDayDurationSeconds} label={`Scheduled riding time in week ${shownWeek}`} />
       <div className="plan-banner__actions">
-        <Link className="primary-button" to={`/calendar?week=${plan.next ? mondayOf(plan.next.date) : plan.startDate}`}>
+        <ButtonLink variant="primary" to={`/calendar?week=${plan.next ? mondayOf(plan.next.date) : plan.startDate}`}>
           View calendar
-        </Link>
-        <Link className="secondary-button" to={planPath({ id: plan.hubPlanId, version: plan.hubPlanVersion })}>View plan</Link>
-        <button type="button" className="secondary-button plan-danger-button" onClick={onAbandon}>Abandon plan</button>
+        </ButtonLink>
+        <ButtonLink variant="secondary" to={planPath({ id: plan.hubPlanId, version: plan.hubPlanVersion })}>View plan</ButtonLink>
+        <Button type="button" variant="danger" onClick={onAbandon}>Abandon plan</Button>
       </div>
     </section>
   )
@@ -134,23 +136,21 @@ export function AbandonPlanDialog({ owner, plan, onClose, onDone }: {
     onSuccess: (result) => onDone(result.removedSessions),
   })
   return (
-    <CalendarDialog title={`Abandon ${plan.name}?`} onClose={onClose} closeButton={false}>
-      <div className="calendar-form">
+    <Dialog title={`Abandon ${plan.name}?`} size="small" onClose={onClose}>
         <p>
-          All {plan.sessionCount} sessions of this plan are removed from your calendar, including the{' '}
-          {plan.completedSessionCount} you have completed. Workouts you added yourself stay.
+          All {plan.sessionCount} sessions of this plan are removed from your calendar
+          {plan.completedSessionCount > 0 && `, including the ${plan.completedSessionCount} you have completed`}. Workouts you added yourself stay.
         </p>
         <p>Your recorded rides stay in Rides. They are no longer linked to the plan.</p>
         <p><strong>This cannot be undone.</strong></p>
         {abandon.error && <p className="studio-error" role="alert">{abandon.error.message}</p>}
-        <div className="plan-dialog-actions">
-          <button type="button" className="secondary-button" onClick={onClose}>Keep plan</button>
-          <button type="button" className="primary-button plan-danger-button" disabled={abandon.isPending}
+        <div className="button-row">
+          <Button type="button" variant="secondary" onClick={onClose}>Keep plan</Button>
+          <Button type="button" variant="danger" confirm disabled={abandon.isPending}
             onClick={() => abandon.mutate()}>
             {abandon.isPending ? 'Abandoning…' : 'Abandon plan'}
-          </button>
+          </Button>
         </div>
-      </div>
-    </CalendarDialog>
+    </Dialog>
   )
 }

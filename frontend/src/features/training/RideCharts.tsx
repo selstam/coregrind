@@ -11,6 +11,9 @@ import {
 import { linkRideCharts } from './rideChartLink'
 import { ridePowerOption, rideSensorOption, type RideChartInput } from './rideChartOptions'
 import type { WorkoutChartData } from './TrainingGraphs'
+import { Button } from '../../components/Button'
+import { Maximize } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 /** Height of each graph in the downloaded image. */
 const exportPlotHeight = 300
@@ -62,28 +65,16 @@ export function RideCharts({
     setZoomed(false)
   }
   const resetButton = (
-    <button
+    <Button
       type="button"
-      className="secondary-button ride-chart__reset"
+      variant="secondary"
+      className="ride-chart__reset"
       disabled={!zoomed}
       onClick={resetZoom}
     >
-      <svg
-        aria-hidden="true"
-        width="16"
-        height="16"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      >
-        <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
-        <path d="M3 3v5h5" />
-      </svg>
+      <Icon icon={Maximize} />
       Reset zoom
-    </button>
+    </Button>
   )
   const { profile, power, heartRate, cadence } = data
   const hasPower = power.points.length > 0
@@ -200,14 +191,14 @@ export function RideCharts({
       </p>
       {exportActivity && (showPower || showSensors) && (
         <div className="activity-chart-export">
-          <button
+          <Button
             type="button"
-            className="secondary-button"
+            variant="secondary"
             disabled={exporting}
             onClick={() => void exportCharts()}
           >
             {exporting ? 'Preparing image…' : 'Download chart PNG'}
-          </button>
+          </Button>
           {exportFailed && (
             <p className="studio-error" role="alert">
               Could not create the chart image. Try again.

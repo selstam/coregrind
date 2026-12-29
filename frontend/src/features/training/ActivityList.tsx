@@ -17,6 +17,9 @@ import { TrainingTargets } from './TrainingTargets'
 import { displayDistance } from './virtualDistance'
 import type { ListedActivity } from './activityListPresentation'
 import './activityList.css'
+import { ChevronRight } from 'lucide-react'
+import { ActionMenu } from '../../components/ActionMenu'
+import { Icon } from '../../components/Icon'
 
 function PowerThumbnail({
   trace,
@@ -202,57 +205,26 @@ export function ActivityListRow({
         </div>
       </dl>
       <div className="activity-list__actions">
-        <details
-          className="activity-list__menu"
-          onBlur={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget))
-              event.currentTarget.open = false
-          }}
-          onKeyDown={(event) => {
-            if (event.key === 'Escape' && event.currentTarget.open) {
-              event.preventDefault()
-              event.currentTarget.open = false
-              event.currentTarget.querySelector('summary')?.focus()
-            }
-          }}
-        >
-          <summary aria-label={`Actions for ${activity.name}`}>
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 20 20"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <circle cx="10" cy="4" r="1.5" />
-              <circle cx="10" cy="10" r="1.5" />
-              <circle cx="10" cy="16" r="1.5" />
-            </svg>
-          </summary>
-          <div className="activity-list__menu-items">
-            {synced ? (
-              <a href={activityFitUrl(activity.id)} download>
-                Download FIT
-              </a>
-            ) : sync.needsSignIn ? (
-              <Link to="/login">Sign in to sync</Link>
-            ) : (
-              <button
-                type="button"
-                disabled={sync.state === 'syncing'}
-                onClick={() => activitySync.retry()}
-              >
-                Retry sync
-              </button>
-            )}
-          </div>
-        </details>
+        <ActionMenu
+          label={`Actions for ${activity.name}`}
+          items={[
+            synced
+              ? { label: 'Download FIT', href: activityFitUrl(activity.id) }
+              : sync.needsSignIn
+                ? { label: 'Sign in to sync', to: '/login' }
+                : {
+                    label: 'Retry sync',
+                    disabled: sync.state === 'syncing',
+                    onSelect: () => activitySync.retry(),
+                  },
+          ]}
+        />
         <Link
           to={detail}
           className="activity-list__open"
           aria-label={`Open ${activity.name}`}
         >
-          ›
+          <Icon icon={ChevronRight} />
         </Link>
       </div>
       {!synced && sync.error && (

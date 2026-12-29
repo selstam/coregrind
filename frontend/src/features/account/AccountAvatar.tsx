@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { UserRound } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 export function AccountAvatar({
   initials,
@@ -16,16 +18,7 @@ export function AccountAvatar({
       ) : initials ? (
         initials
       ) : (
-        <svg
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.7"
-          strokeLinecap="round"
-        >
-          <circle cx="12" cy="8" r="3.5" />
-          <path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2" />
-        </svg>
+        <Icon icon={UserRound} />
       )}
     </span>
   )

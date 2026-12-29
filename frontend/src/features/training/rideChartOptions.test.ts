@@ -22,7 +22,7 @@ const input = (data: Partial<RideChartInput['data']>, slider = true): RideChartI
   slider,
 })
 type Option = {
-  series: { name: string; type: string; sampling?: string; yAxisIndex: number }[]
+  series: { name: string; type: string; sampling?: string; yAxisIndex: number; lineStyle: { color: string } }[]
   yAxis: { name: string; min: number; max: number; position: string }[]
   xAxis: { type: string; max: number }
   dataZoom: { id: string; type: string; show?: boolean }[]
@@ -34,6 +34,7 @@ it('draws power with peak-preserving sampling on a time axis in milliseconds', (
   expect(option.series).toEqual([
     expect.objectContaining({ name: 'Actual power', type: 'line', sampling: 'lttb' }),
   ])
+  expect(option.series[0].lineStyle.color).toBe('var(--cg-telemetry-power)')
   // The same zoom ids as the lower graph, so the shared group applies the lower graph's slider here too.
   expect(option.dataZoom.map(({ id, show }) => [id, show])).toEqual([
     ['ride-zoom-inside', undefined],

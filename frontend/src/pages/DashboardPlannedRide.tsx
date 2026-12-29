@@ -12,8 +12,11 @@ import { workoutLibraryPath } from '../features/calendar/workoutLink'
 import { MiniProfile } from '../features/workouts/WorkoutProfile'
 import { workoutFocusLabel } from '../features/workouts/workoutFocus'
 import { PlanDayChart, PlanFacts, planPath } from '../features/plans/PlanComponents'
-import { CalendarIcon } from '../features/plans/PlanIcons'
 import { spotlightPlan } from '../features/plans/planCatalog'
+import { Button, ButtonLink } from '../components/Button'
+import { StateMessage } from '../components/StateMessage'
+import { Calendar, Play } from 'lucide-react'
+import { Icon } from '../components/Icon'
 
 export function DashboardPlannedRide({ ownerId, profile, now, unavailable }: {
   ownerId: string
@@ -101,17 +104,18 @@ export function DashboardPlannedRide({ ownerId, profile, now, unavailable }: {
                 label="Average riding time per day"
               />
             </article>
-            <div className="dashboard-plan-suggestion__actions">
-              <Link className="primary-button" to={planPath(suggestion)}>View plan</Link>
-              <Link className="secondary-button" to="/plans">Browse plans</Link>
+            <div className="dashboard-actions">
+              <ButtonLink variant="primary" size="large" to={planPath(suggestion)}>View plan</ButtonLink>
+              <ButtonLink variant="secondary" size="large" to="/plans">Browse plans</ButtonLink>
             </div>
           </>
         ) : catalog.isPending ? (
-          <p className="dashboard-note" role="status">Loading plans…</p>
+          <StateMessage kind="loading" inset message="Loading plans…" />
         ) : catalog.isError ? (
-          <p className="dashboard-note" role="status">Plans are unavailable right now.</p>
+          <StateMessage kind="error" inset error="Could not load training plans." onRetry={() => void catalog.refetch()} />
         ) : (
-          <p className="dashboard-note">No training plans are available yet.</p>
+          <StateMessage kind="empty" inset headingLevel={3} title="No training plans yet"
+            message="Plans appear here after this server has synced them from CoreGrind Hub." />
         )}
       </section>
     )
@@ -121,10 +125,9 @@ export function DashboardPlannedRide({ ownerId, profile, now, unavailable }: {
     return (
       <section className="dashboard-panel dashboard-ride" aria-labelledby="dashboard-planned-heading">
         <h2 id="dashboard-planned-heading">Next planned ride</h2>
-        <p className="dashboard-note" role="status">
-          {active.isError ? 'Could not load your plan.' : 'Loading your plan…'}
-        </p>
-        {active.isError && <Link className="dashboard-link" to="/calendar">View calendar</Link>}
+        {active.isError
+          ? <StateMessage kind="error" inset error="Could not load your plan." onRetry={() => void active.refetch()} />
+          : <StateMessage kind="loading" inset message="Loading your plan…" />}
       </section>
     )
   }
@@ -136,11 +139,16 @@ export function DashboardPlannedRide({ ownerId, profile, now, unavailable }: {
       </header>
       {ride ? (
         <div className="dashboard-planned-details">
-          <p className="dashboard-planned-when">
+          <p className="dashboard-planned-when dashboard-facts">
             <time dateTime={ride.date}>
               {early ? dateLabel.format(new Date(ride.date + 'T00:00:00Z')) : 'Today'}
             </time>
-            {ride.plan && <span>{ride.plan.name} · Week {ride.plan.week} of {ride.plan.weeks}</span>}
+            {ride.plan && (
+              <>
+                <span>{ride.plan.name}</span>
+                <span>Week {ride.plan.week} of {ride.plan.weeks}</span>
+              </>
+            )}
           </p>
           <h3 className="dashboard-planned-name">
             {libraryPath ? <Link to={libraryPath}>{scheduleName(ride.workout.name)}</Link> : scheduleName(ride.workout.name)}
@@ -161,34 +169,34 @@ export function DashboardPlannedRide({ ownerId, profile, now, unavailable }: {
           )}
           {canStart ? (
             <div className="dashboard-actions">
-              <button type="button" className="primary-button" disabled={unavailable || starting} onClick={() => void start()}>
+              <Button type="button" variant="primary" size="large" disabled={unavailable || starting} onClick={() => void start()}>
                 {!starting && (
-                  <svg className="dashboard-action-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                    <path d="M7 4.5a1 1 0 0 1 1.53-.85l12 7.5a1 1 0 0 1 0 1.7l-12 7.5A1 1 0 0 1 7 19.5z" />
-                  </svg>
+                  <Icon icon={Play} />
                 )}
                 {starting ? 'Preparing…' : early ? 'Start early' : 'Start planned ride'}
-              </button>
-              <Link className="secondary-button" to={calendarUrl}>
-                <CalendarIcon className="dashboard-action-icon" />
+              </Button>
+              <ButtonLink variant="secondary" size="large" to={calendarUrl}>
+                <Icon icon={Calendar} />
                 View calendar
-              </Link>
+              </ButtonLink>
             </div>
           ) : (
             <p>{ride.workout.kind === 'outdoor' ? 'Outdoor ride' : 'Workout unavailable'}</p>
           )}
           {startError && <p className="studio-error" role="alert">{startError}</p>}
         </div>
+      ) : next.isError ? (
+        <StateMessage kind="error" inset error="Could not load your planned ride." onRetry={() => void next.refetch()} />
+      ) : next.isPending ? (
+        <StateMessage kind="loading" inset message="Loading your planned ride…" />
       ) : (
-        <p className="dashboard-note" role="status">
-          {next.isError
-            ? 'Could not load your planned ride.'
-            : next.isPending || (noRide && active.isPending) ? 'Loading your plan…' : (
-              <>No upcoming ride on your training plan.{' '}
-                {active.data && <Link to={planPath({ id: active.data.hubPlanId, version: active.data.hubPlanVersion })}>
-                  View {active.data.name}</Link>}</>
-            )}
-        </p>
+        <StateMessage kind="empty" inset headingLevel={3} title="Nothing scheduled"
+          message="No upcoming ride on your training plan."
+          action={active.data && (
+            <ButtonLink variant="secondary" to={planPath({ id: active.data.hubPlanId, version: active.data.hubPlanVersion })}>
+              View {active.data.name}
+            </ButtonLink>
+          )} />
       )}
     </section>
   )

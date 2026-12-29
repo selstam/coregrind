@@ -7,6 +7,10 @@ import {
   type MetricScalar,
   type MetricValue,
 } from '../../api/hubMetrics'
+import { Button } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
+import { ChevronDown } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 const dateTime = new Intl.DateTimeFormat(undefined, {
   dateStyle: 'medium',
@@ -50,10 +54,8 @@ export function HubMetricsSettings() {
   return (
     <section className="profile-card admin-controls" aria-labelledby="hub-metrics-heading">
       <h2 id="hub-metrics-heading">Usage metrics</h2>
-      {status.isPending && <p role="status">Loading metrics settings…</p>}
-      {status.isError && (
-        <p className="account-error" role="alert">{status.error.message}</p>
-      )}
+      {status.isPending && <StateMessage kind="loading" inset message="Loading metrics settings…" />}
+      {status.isError && <StateMessage kind="error" inset error={status.error} onRetry={() => void status.refetch()} />}
       {data && (
         <>
           <p>
@@ -80,9 +82,9 @@ export function HubMetricsSettings() {
           <p>
             Metrics are <strong>{data.enabled ? 'on' : 'off'}</strong>.
           </p>
-          <button
+          <Button
             type="button"
-            className={data.enabled ? 'secondary-button' : 'primary-button'}
+            variant={data.enabled ? 'secondary' : 'primary'}
             disabled={change.isPending || !data.instanceId}
             onClick={() => change.mutate(!data.enabled)}
           >
@@ -91,7 +93,7 @@ export function HubMetricsSettings() {
               : data.enabled
                 ? 'Turn off metrics'
                 : 'Turn on metrics'}
-          </button>
+          </Button>
           {change.error && (
             <p className="account-error" role="alert">{change.error.message}</p>
           )}
@@ -143,7 +145,10 @@ function SentData({ sent }: { sent: NonNullable<HubMetricsStatus['lastSent']> })
       </dl>
       <Devices value={sent.report.metrics.devices} />
       <details>
-        <summary>Show the exact JSON</summary>
+        <summary>
+          Show the exact JSON
+          <Icon icon={ChevronDown} className="expand-icon" />
+        </summary>
         <pre>{JSON.stringify(sent.report, null, 2)}</pre>
       </details>
     </div>

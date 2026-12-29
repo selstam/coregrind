@@ -12,7 +12,8 @@ import { useSession } from '../account/SessionProvider'
 import { useProfile } from '../profile/ProfileProvider'
 import { riderName } from '../profile/profileDraft'
 import { MiniProfile } from './WorkoutProfile'
-import { Modal } from './StudioShared'
+import { Dialog } from '../../components/Dialog'
+import { Button } from '../../components/Button'
 
 export function PublishReview({
   items,
@@ -87,11 +88,12 @@ export function PublishReview({
   }
 
   return (
-    <Modal
+    <Dialog
       title={
         items.length === 1 ? 'Publish workout?' : 'Publish selected workouts?'
       }
-      onCancel={() => {
+      size="medium"
+      onClose={() => {
         if (!pending) close()
       }}
     >
@@ -130,29 +132,29 @@ export function PublishReview({
           </li>
         ))}
       </ul>
-      <div className="studio-actions">
-        <button
+      <div className="button-row">
+        <Button
           type="button"
-          className="secondary-button"
+          variant="secondary"
           disabled={pending}
           onClick={close}
         >
-          Close
-        </button>
+          {remaining.length ? 'Cancel' : 'Close'}
+        </Button>
         {!!changed.length && (
-          <button
+          <Button
             type="button"
-            className="secondary-button"
+            variant="secondary"
             disabled={pending}
             onClick={() => void reloadChanged()}
           >
             Review changed workouts
-          </button>
+          </Button>
         )}
         {!!remaining.length && (
-          <button
+          <Button
             type="button"
-            className="primary-button"
+            variant="primary"
             disabled={pending}
             onClick={() => void publish()}
           >
@@ -161,10 +163,10 @@ export function PublishReview({
               : Object.keys(results).length
                 ? 'Retry failed'
                 : 'Publish'}
-          </button>
+          </Button>
         )}
       </div>
-    </Modal>
+    </Dialog>
   )
 }
 
@@ -199,9 +201,10 @@ export function UnpublishReview({
   }
 
   return (
-    <Modal
+    <Dialog
       title="Unpublish workout?"
-      onCancel={() => {
+      size="small"
+      onClose={() => {
         if (!pending) close()
       }}
     >
@@ -209,25 +212,26 @@ export function UnpublishReview({
         Riders will lose access to this listing and share link. Existing
         copies and rides will stay available.
       </p>
-      {feedback && <p role="alert">{feedback}</p>}
-      <div className="studio-actions">
-        <button
+      {feedback && <p className="studio-error" role="alert">{feedback}</p>}
+      <div className="button-row">
+        <Button
           type="button"
-          className="secondary-button"
+          variant="secondary"
           disabled={pending}
           onClick={close}
         >
           Cancel
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="primary-button"
+          variant="danger"
+          confirm
           disabled={pending}
           onClick={() => void unpublish()}
         >
           {pending ? 'Unpublishing…' : 'Unpublish workout'}
-        </button>
+        </Button>
       </div>
-    </Modal>
+    </Dialog>
   )
 }

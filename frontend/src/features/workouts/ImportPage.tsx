@@ -13,6 +13,8 @@ import {
 import { AccountError } from '../../api/account'
 import { useSession } from '../account/SessionProvider'
 import { LibraryBrowseHeader, LibraryPagination } from './LibraryBrowseLayout'
+import { Button } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
 
 interface Result {
   file: string
@@ -192,15 +194,15 @@ export function ImportPage() {
           <p id="workout-import-formats">
             CoreGrind (.cgw, .json) and Zwift (.zwo)
           </p>
-          <button
+          <Button
             type="button"
-            className="primary-button"
+            variant="primary"
             aria-describedby="workout-import-formats workout-import-guidance"
             disabled={!!progress}
             onClick={() => fileInput.current?.click()}
           >
             Choose files
-          </button>
+          </Button>
           <input
             ref={fileInput}
             type="file"
@@ -241,9 +243,9 @@ export function ImportPage() {
               max={progress.total}
             />
           </div>
-          <button
+          <Button
             type="button"
-            className="secondary-button"
+            variant="secondary"
             disabled={stopping}
             onClick={() => {
               stop.current = true
@@ -251,7 +253,7 @@ export function ImportPage() {
             }}
           >
             {stopping ? 'Stopping…' : 'Stop import'}
-          </button>
+          </Button>
         </section>
       )}
       {!!(results.length || remaining) && (
@@ -313,7 +315,23 @@ export function ImportPage() {
             </ul>
           )}
           {resultFilter && !filteredResults.length && (
-            <p>No files match this result.</p>
+            <StateMessage
+              kind="empty"
+              title="No files match"
+              message="No file in this import had this result."
+              action={
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => {
+                    setResultFilter('')
+                    setResultOffset(0)
+                  }}
+                >
+                  Show all results
+                </Button>
+              }
+            />
           )}
           <LibraryPagination
             label="Import result pages"

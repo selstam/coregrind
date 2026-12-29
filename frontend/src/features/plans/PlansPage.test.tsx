@@ -61,7 +61,7 @@ describe('PlansPage', () => {
     client.setQueryData(activePlanKey('rider', today), null)
     const html = render(client, '/plans')
 
-    expect(html).toContain('Training plans')
+    expect(html).toMatch(/<h1[^>]*>Plans<\/h1>/)
     expect(html).toContain('Plan spotlight')
     expect(html).not.toMatch(/recommended|for you/i)
     expect(html).toContain('Browse plans')
@@ -105,12 +105,34 @@ describe('PlansPage', () => {
 
     client.setQueryData(planCatalogKey, [])
     const empty = render(client, '/plans')
-    expect(empty).toContain('No training plans are available yet.')
+    expect(empty).toContain('No training plans yet')
     expect(empty).not.toContain('placeholder="Search plans"')
+  })
+
+  it('shows one error with one retry when both requests fail, below the page header', () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retryOnMount: false } } })
+    for (const queryKey of [planCatalogKey, activePlanKey('rider', today)])
+      client.getQueryCache().build(client, { queryKey }).setState({
+        status: 'error', error: new Error('The server could not complete the request.'),
+      })
+    const html = render(client, '/plans')
+
+    expect(html).toMatch(/<h1[^>]*>Plans<\/h1>/)
+    expect(html.match(/role="alert"/g)).toHaveLength(1)
+    expect(html.match(/Try again/g)).toHaveLength(1)
+    expect(html).not.toContain('Loading training plans')
   })
 })
 
 describe('PlanDetailPage', () => {
+  it('explains an address that is not a plan instead of loading forever', () => {
+    const html = render(new QueryClient(), '/plans/plan-1/latest')
+
+    expect(html).toContain('Plan not found')
+    expect(html).toMatch(/href="\/plans"[^>]*>Browse plans/)
+    expect(html).not.toContain('Loading')
+  })
+
   const workout: WorkoutDocument = {
     schemaVersion: 2, documentType: 'workout', name: 'Endurance', sport: 'cycling', blockDefinitions: [],
     sequence: [{ id: '00000000-0000-4000-8000-000000000001', type: 'steady', durationSeconds: 1800,
@@ -172,7 +194,7 @@ describe('PlanDetailPage', () => {
     client.setQueryData(activePlanKey('rider', today), active)
     const html = render(client, '/plans/plan-1/1')
 
-    expect(html).toMatch(/<button type="button" class="primary-button" disabled="">Follow this plan<\/button>/)
+    expect(html).toMatch(/<button type="button" class="button button--primary button--large" disabled="">Follow this plan<\/button>/)
     expect(html).toContain('You can follow one plan at a time. To start this plan, first abandon Base Builder')
     expect(html).toContain('href="/plans/plan-1/1/print"')
   })

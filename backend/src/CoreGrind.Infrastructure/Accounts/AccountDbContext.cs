@@ -12,6 +12,9 @@ namespace CoreGrind.Infrastructure.Accounts;
 public sealed class AccountUser : IdentityUser
 {
     public bool EmailConfirmationRequired { get; set; }
+
+    /// <summary>Null when the account predates this value and no early activity could date it.</summary>
+    public DateTimeOffset? RegisteredAtUtc { get; set; }
 }
 
 public sealed class AccountDbContext(DbContextOptions<AccountDbContext> options)
@@ -39,6 +42,8 @@ public sealed class AccountDbContext(DbContextOptions<AccountDbContext> options)
     public DbSet<InvitationTicket> InvitationTickets => Set<InvitationTicket>();
     public DbSet<EmailTemplate> EmailTemplates => Set<EmailTemplate>();
     public DbSet<FirstWorkoutEmailClaim> FirstWorkoutEmailClaims => Set<FirstWorkoutEmailClaim>();
+    public DbSet<FirstWorkoutReminderClaim> FirstWorkoutReminderClaims => Set<FirstWorkoutReminderClaim>();
+    public DbSet<InactivityReminder> InactivityReminders => Set<InactivityReminder>();
     public DbSet<HubSyncCursor> HubSyncCursors => Set<HubSyncCursor>();
     public DbSet<HubPlanRevision> HubPlanRevisions => Set<HubPlanRevision>();
     public DbSet<HubPlanWorkout> HubPlanWorkouts => Set<HubPlanWorkout>();
@@ -54,6 +59,7 @@ public sealed class AccountDbContext(DbContextOptions<AccountDbContext> options)
         TrainingCalendarStorage.Configure(builder);
         builder.Entity<AccountUser>().Property(user => user.EmailConfirmationRequired)
             .HasColumnName("email_confirmation_required").HasDefaultValue(false);
+        builder.Entity<AccountUser>().Property(user => user.RegisteredAtUtc).HasColumnName("registered_at_utc");
         var emailTemplate = builder.Entity<EmailTemplate>();
         emailTemplate.ToTable("email_templates", table =>
             table.HasCheckConstraint("ck_email_templates_locale",
@@ -80,6 +86,23 @@ public sealed class AccountDbContext(DbContextOptions<AccountDbContext> options)
         firstWorkoutEmailClaim.Property(claim => claim.UserId).HasColumnName("user_id");
         firstWorkoutEmailClaim.Property(claim => claim.ClaimedAtUtc).HasColumnName("claimed_at_utc");
         firstWorkoutEmailClaim.HasOne<AccountUser>().WithMany().HasForeignKey(claim => claim.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var firstWorkoutReminderClaim = builder.Entity<FirstWorkoutReminderClaim>();
+        firstWorkoutReminderClaim.ToTable("first_workout_reminder_claims");
+        firstWorkoutReminderClaim.HasKey(claim => claim.UserId);
+        firstWorkoutReminderClaim.Property(claim => claim.UserId).HasColumnName("user_id");
+        firstWorkoutReminderClaim.Property(claim => claim.ClaimedAtUtc).HasColumnName("claimed_at_utc");
+        firstWorkoutReminderClaim.HasOne<AccountUser>().WithMany().HasForeignKey(claim => claim.UserId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        var inactivityReminder = builder.Entity<InactivityReminder>();
+        inactivityReminder.ToTable("inactivity_reminders");
+        inactivityReminder.HasKey(reminder => reminder.UserId);
+        inactivityReminder.Property(reminder => reminder.UserId).HasColumnName("user_id");
+        inactivityReminder.Property(reminder => reminder.LastSentAtUtc).HasColumnName("last_sent_at_utc");
+        inactivityReminder.Property(reminder => reminder.SentCount).HasColumnName("sent_count");
+        inactivityReminder.HasOne<AccountUser>().WithMany().HasForeignKey(reminder => reminder.UserId)
             .OnDelete(DeleteBehavior.Cascade);
 
         var setting = builder.Entity<SystemSetting>();

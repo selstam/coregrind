@@ -1164,11 +1164,14 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
         {
             var name = $"{prefix} {i:D3}";
             var duration = 1800 + i % 60 * 60;
+            var intensity = 0.55 + i % 5 * 0.1;
+            var unavailable = i == 239;
             var document = new WorkoutDocument
             {
                 SchemaVersion = 2, DocumentType = "workout", Sport = "cycling", Name = name,
                 Tags = [i % 3 == 0 ? "Browse endurance" : "Browse tempo"], BlockDefinitions = [],
-                Sequence = [new WorkoutStep { Id = Guid.NewGuid().ToString(), Name = "Steady", Type = "steady", DurationSeconds = duration, Power = new("ftp", Target: 0.7) }],
+                Sequence = [new WorkoutStep { Id = Guid.NewGuid().ToString(), Name = "Steady", Type = unavailable ? "freeRide" : "steady", DurationSeconds = duration,
+                    Power = unavailable ? null : new("ftp", Target: intensity) }],
             };
             return new LibraryEntry
             {
@@ -1181,7 +1184,7 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
         using (var scope = factory.Services.CreateScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<AccountDbContext>();
-            db.RiderProfiles.Add(new RiderProfile { UserId = owner, Values = new() { DisplayName = prefix } });
+            db.RiderProfiles.Add(new RiderProfile { UserId = owner, Values = new() { DisplayName = prefix, FtpWatts = 200 } });
             db.LibraryEntries.AddRange(rows);
             publications = rows.Select(row => new SharedWorkout
             {
@@ -1206,6 +1209,29 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
             personal.GetProperty("items").EnumerateArray().Select(w => w.GetProperty("name").GetString()));
         Assert.Equal(expected.OrderByDescending(w => w.DurationSeconds).ThenBy(w => w.PublicationId).Skip(offset).Take(20).Select(w => w.Name),
             community.GetProperty("items").EnumerateArray().Select(w => w.GetProperty("name").GetString()));
+
+        var metricQuery = q.Replace("sort=durationDesc", "sort=tssDesc", StringComparison.Ordinal);
+        var personalTss = await rider.GetFromJsonAsync<JsonElement>("/api/v1/library/?kind=workout&" + metricQuery);
+        var communityTss = await rider.GetFromJsonAsync<JsonElement>("/api/v1/library/community?" + metricQuery);
+        var personalTssAsc = await rider.GetFromJsonAsync<JsonElement>("/api/v1/library/?kind=workout&" + metricQuery.Replace("tssDesc", "tssAsc", StringComparison.Ordinal));
+        var personalIfAsc = await rider.GetFromJsonAsync<JsonElement>("/api/v1/library/?kind=workout&" + metricQuery.Replace("tssDesc", "ifAsc", StringComparison.Ordinal));
+        var personalIfDesc = await rider.GetFromJsonAsync<JsonElement>("/api/v1/library/?kind=workout&" + metricQuery.Replace("tssDesc", "ifDesc", StringComparison.Ordinal));
+        double If(SharedWorkout row) => 0.55 + int.Parse(row.Name[^3..], System.Globalization.CultureInfo.InvariantCulture) % 5 * 0.1;
+        double? Tss(SharedWorkout row) => row.Name.EndsWith("239", StringComparison.Ordinal)
+            ? null : row.DurationSeconds / 3600 * Math.Pow(If(row), 2) * 100;
+        var tssDescOrder = expected.OrderBy(row => Tss(row) is null).ThenByDescending(row => Tss(row)).ThenBy(row => row.OriginalId);
+        Assert.Equal(tssDescOrder.Skip(offset).Take(20).Select(w => w.Name),
+            personalTss.GetProperty("items").EnumerateArray().Select(w => w.GetProperty("name").GetString()));
+        Assert.Equal(expected.OrderBy(row => Tss(row) is null).ThenByDescending(row => Tss(row)).ThenBy(row => row.PublicationId).Skip(offset).Take(20).Select(w => w.Name),
+            communityTss.GetProperty("items").EnumerateArray().Select(w => w.GetProperty("name").GetString()));
+        Assert.Equal(expected.OrderBy(row => Tss(row) is null).ThenBy(row => Tss(row)).ThenBy(row => row.OriginalId).Skip(offset).Take(20).Select(w => w.Name),
+            personalTssAsc.GetProperty("items").EnumerateArray().Select(w => w.GetProperty("name").GetString()));
+        Assert.Equal(expected.OrderBy(row => row.Name.EndsWith("239", StringComparison.Ordinal)).ThenBy(row => If(row)).ThenBy(row => row.OriginalId).Skip(offset).Take(20).Select(w => w.Name),
+            personalIfAsc.GetProperty("items").EnumerateArray().Select(w => w.GetProperty("name").GetString()));
+        Assert.Equal(expected.OrderBy(row => row.Name.EndsWith("239", StringComparison.Ordinal)).ThenByDescending(row => If(row)).ThenBy(row => row.OriginalId).Skip(offset).Take(20).Select(w => w.Name),
+            personalIfDesc.GetProperty("items").EnumerateArray().Select(w => w.GetProperty("name").GetString()));
+        Assert.NotEqual(personalIfAsc.GetProperty("items")[0].GetProperty("name").GetString(), personalIfDesc.GetProperty("items")[0].GetProperty("name").GetString());
+        Assert.True(personalTss.GetProperty("items").EnumerateArray().All(row => row.TryGetProperty("publicationId", out var publication) && publication.ValueKind == JsonValueKind.String));
     }
 
     [Fact]

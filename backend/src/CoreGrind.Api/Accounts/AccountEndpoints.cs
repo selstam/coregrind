@@ -99,7 +99,10 @@ public static class AccountEndpoints
         if (!AccountPasswords.Match(request.Password, request.ConfirmPassword))
             return Results.Problem(statusCode: 400, title: "Passwords must match.");
         var email = request.Email!.Trim();
-        var user = new AccountUser { UserName = email, Email = email, EmailConfirmationRequired = true };
+        var user = new AccountUser
+        {
+            UserName = email, Email = email, EmailConfirmationRequired = true, RegisteredAtUtc = DateTimeOffset.UtcNow,
+        };
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
         await invitations.LockRegistrationAsync(cancellation);
         var registration = await setup.RegistrationAsync(cancellation);

@@ -1,0 +1,91 @@
+.action-menu {
+  position: relative;
+  flex: none;
+}
+/* The selectors outrank page-wide button styles such as .workout-studio button. */
+.action-menu > button.action-menu__trigger {
+  display: grid;
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  min-height: 44px;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: var(--cg-radius-control);
+  background: transparent;
+  color: var(--cg-text-primary);
+  cursor: pointer;
+}
+.action-menu > button.action-menu__trigger:is(:hover, [aria-expanded='true']) {
+  background: var(--cg-surface-raised);
+}
+.action-menu > button.action-menu__trigger:focus-visible {
+  outline: 2px solid var(--cg-focus-ring);
+  outline-offset: 2px;
+}
+.action-menu__panel:not([hidden]) {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: calc(100% + 4px);
+  inset-inline-end: 0;
+  display: grid;
+  width: max-content;
+  min-width: 176px;
+  max-width: calc(100vw - 32px);
+  max-height: min(70dvh, 36rem);
+  overflow-y: auto;
+  padding: var(--cg-space-4);
+  border: 1px solid var(--cg-border-strong);
+  border-radius: var(--cg-radius-card);
+  background: var(--cg-surface-panel);
+  box-shadow: 0 8px 20px var(--cg-shadow);
+}
+.action-menu__panel[data-above] {
+  inset-block: auto calc(100% + 4px);
+}
+.action-menu__panel .action-menu__item.action-menu__item {
+  display: flex;
+  width: 100%;
+  min-height: 44px;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--cg-space-8);
+  padding: var(--cg-space-8) var(--cg-space-12);
+  border: 0;
+  border-radius: var(--cg-radius-control);
+  background: transparent;
+  color: var(--cg-text-primary);
+  font-size: var(--cg-font-size-secondary);
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+}
+.action-menu__panel .action-menu__item.action-menu__item:is(:hover, :focus) {
+  background: var(--cg-surface-raised);
+}
+.action-menu__panel .action-menu__item.action-menu__item:focus-visible {
+  outline: 2px solid var(--cg-focus-ring);
+  outline-offset: -2px;
+}
+.action-menu__panel .action-menu__item.action-menu__item:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.action-menu__panel .action-menu__item.action-menu__item--danger {
+  color: var(--cg-status-error);
+}
+.action-menu__divider {
+  width: 100%;
+  margin: var(--cg-space-4) 0;
+  border: 0;
+  border-top: 1px solid var(--cg-border);
+}
+.action-menu__note {
+  display: block;
+  padding: var(--cg-space-8) var(--cg-space-12) 0;
+  color: var(--cg-text-muted);
+  font-size: var(--cg-font-size-small);
+}

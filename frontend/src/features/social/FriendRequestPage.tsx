@@ -1,9 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { AccountAvatar } from '../account/AccountAvatar'
 import { accountInitials } from '../account/avatarPresentation'
 import { useFriendAction, useFriends } from './friendQueries'
 import type { SocialPerson } from './friendQueries'
+import { Button, ButtonLink } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
+import { PageHeader } from '../../components/PageHeader'
 import './social.css'
 
 export function FriendRequestPage() {
@@ -28,20 +31,15 @@ export function FriendRequestPage() {
         : undefined
 
   return (
-    <main className="social social-request">
-      <h1>Friend request</h1>
-      <section className="social__panel" aria-labelledby="friend-request-heading">
-        <h2 id="friend-request-heading" tabIndex={-1} ref={resultHeading} role={message ? 'status' : undefined}>
-          {message ?? 'Friend request'}
-        </h2>
-        {list.isPending && <p role="status">Loading friend request…</p>}
+    <div className="social social-request">
+      <PageHeader title="Friend request" titleId="friend-request-title" parent={{ label: 'Social', to: '/social' }} />
+      <section className="social__panel" aria-labelledby={message ? 'friend-request-heading' : 'friend-request-title'}>
+        {message && (
+          <h2 id="friend-request-heading" tabIndex={-1} ref={resultHeading} role="status">{message}</h2>
+        )}
+        {list.isPending && <StateMessage kind="loading" inset message="Loading friend request…" />}
         {list.isError && (
-          <div role="alert">
-            <p>Couldn’t load this friend request.</p>
-            <button type="button" className="secondary-button" onClick={() => void list.refetch()}>
-              Try again
-            </button>
-          </div>
+          <StateMessage kind="error" inset error="Couldn’t load this friend request." onRetry={() => void list.refetch()} />
         )}
         {action.isError && <p role="alert">{action.error.message}</p>}
         {!list.isPending && !list.isError && !message && request && (
@@ -55,11 +53,13 @@ export function FriendRequestPage() {
           />
         )}
         {!list.isPending && !list.isError && !message && !request && (
-          <p role="status">This request is no longer available, or it was sent to a different account.</p>
+          <StateMessage kind="empty" inset title="Request unavailable"
+            message="This request is no longer available, or it was sent to a different account."
+            action={<ButtonLink variant="secondary" to="/social">Go to Social</ButtonLink>} />
         )}
-        <Link className="social-request__back" to="/social">Go to Social</Link>
+        {message && <ButtonLink variant="secondary" to="/social">Go to Social</ButtonLink>}
       </section>
-    </main>
+    </div>
   )
 }
 
@@ -85,12 +85,12 @@ function RequestDetails({
         <span><strong>{person.displayName}</strong> sent you a friend request.</span>
       </div>
       <div className="social-request__actions">
-        <button type="button" className="primary-button" disabled={disabled} onClick={() => onDecision('accept')}>
+        <Button type="button" variant="primary" disabled={disabled} onClick={() => onDecision('accept')}>
           Accept
-        </button>
-        <button type="button" className="secondary-button" disabled={disabled} onClick={() => onDecision('decline')}>
+        </Button>
+        <Button type="button" variant="secondary" disabled={disabled} onClick={() => onDecision('decline')}>
           Decline
-        </button>
+        </Button>
       </div>
     </div>
   )

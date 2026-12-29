@@ -11,6 +11,7 @@ import {
   emailPreferenceCategories,
   emailPreferenceCopy as copy,
 } from './emailPreferenceCopy'
+import { StateMessage } from '../../components/StateMessage'
 
 export function EmailPreferences() {
   const { session, update } = useSession()
@@ -61,14 +62,10 @@ export function EmailPreferencesLoadState({
   loading?: boolean
   onRetry?: () => void
 }) {
-  if (loading) return <p className="field-description">{copy.loading}</p>
-  return (
-    <div className="profile-card" role="group" aria-label="Email preferences">
-      <p role="alert">{copy.loadError}</p>
-      <button className="secondary-button" type="button" onClick={onRetry}>
-        {copy.retry}
-      </button>
-    </div>
+  return loading ? (
+    <StateMessage kind="loading" message={copy.loading} />
+  ) : (
+    <StateMessage kind="error" error={copy.loadError} onRetry={onRetry!} />
   )
 }
 

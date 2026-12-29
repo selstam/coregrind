@@ -15,6 +15,9 @@ import {
 } from '@coregrind/workout-core'
 import { formatIntervalPower } from './intervalDisplay'
 import { profileScale } from './profileScale'
+import { Button } from '../../components/Button'
+import { Maximize, Minus, Plus } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 function intervalValues(step: Step, ftp: number | null) {
   const values = [`Duration ${formatDuration(step.durationSeconds)}`]
@@ -260,7 +263,7 @@ export function WorkoutProfile({
               disabled={zoom === 1}
               aria-label="Zoom out profile"
             >
-              −
+              <Icon icon={Minus} />
             </button>
             <button
               type="button"
@@ -268,7 +271,7 @@ export function WorkoutProfile({
               disabled={zoom === 16}
               aria-label="Zoom in profile"
             >
-              +
+              <Icon icon={Plus} />
             </button>
             <button
               type="button"
@@ -279,29 +282,17 @@ export function WorkoutProfile({
                 container.current?.scrollTo({ left: 0 })
               }}
             >
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 16 16"
-                aria-hidden="true"
-              >
-                <path
-                  d="M2 5V3a1 1 0 0 1 1-1h2m6 0h2a1 1 0 0 1 1 1v2m0 6v2a1 1 0 0 1-1 1h-2m-6 0H3a1 1 0 0 1-1-1v-2"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="1.5"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <Icon icon={Maximize} />
             </button>
           </div>
           {!compact && (
-            <button
+            <Button
+              variant="secondary"
               onClick={() => setCollapsed((v) => !v)}
               aria-expanded={!collapsed}
             >
               {collapsed ? 'Expand' : 'Collapse'}
-            </button>
+            </Button>
           )}
         </div>
       </div>

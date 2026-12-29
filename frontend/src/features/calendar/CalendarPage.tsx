@@ -8,14 +8,28 @@ import { useSession } from '../account/SessionProvider'
 import { useProfile } from '../profile/ProfileProvider'
 import { MiniProfile } from '../workouts/WorkoutProfile'
 import { workoutFocusLabel } from '../workouts/workoutFocus'
-import { AddWorkoutForm, BreakForm, CalendarDialog, CalendarSubscriptionDialog, EditEntryForm } from './CalendarDialogs'
-import { SubscriptionIcon } from './SubscriptionIcons'
+import { Dialog } from '../../components/Dialog'
+import { AddWorkoutForm, BreakForm, CalendarSubscriptionDialog, EditEntryForm } from './CalendarDialogs'
 import { WeekSummary } from './WeekSummary'
 import { prepareCalendarWorkout } from './prepareCalendarWorkout'
 import { addCalendarDays, calendarToday, displayDate, isCalendarMonday, mondayOf, planWeekIndex } from './calendarDates'
 import './calendar.css'
-import { scheduleName } from './scheduleName'
+import { scheduleName, shortenedNameTitle } from './scheduleName'
 import { workoutLibraryPath } from './workoutLink'
+import { Button } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
+import { PageHeader } from '../../components/PageHeader'
+import {
+  CalendarOff,
+  CalendarPlus,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Plus,
+  Sofa,
+} from 'lucide-react'
+import { ActionMenu } from '../../components/ActionMenu'
+import { Icon } from '../../components/Icon'
 
 type EntryAction = 'move' | 'swap' | 'replace' | 'remove'
 type Dialog = 'break' | { add: string } | { edit: string; action: EntryAction; restoreOriginal?: boolean }
@@ -52,30 +66,22 @@ function EntryCard({ entry, profile, ftp, onEdit, onStart, onStartEarly, onLongP
   const inner = (
     <>
       <header className="calendar-entry__header">
-        {entry.status === 'completed' && <span className="calendar-entry__completed" aria-label="Completed" title="Completed">✓</span>}
-        <h4>{libraryPath
+        {entry.status === 'completed' && <span className="calendar-entry__completed" aria-label="Completed" title="Completed"><Icon icon={Check} size="small" /></span>}
+        <h4 onPointerEnter={(event) => { event.currentTarget.title = shortenedNameTitle(workout.name, event.currentTarget) }}>{libraryPath
           ? <Link className="calendar-entry__title-link" to={libraryPath}>{name}</Link>
           : name}</h4>
         {entry.isReplacement && <span className="calendar-entry__badge">Replacement</span>}
-        {entry.status === 'scheduled' && <details className="calendar-entry__menu">
-          <summary aria-label={`Actions for ${name}`} title="Workout actions"><span aria-hidden="true">⋮</span></summary>
-          <div className="calendar-entry__menu-items" role="menu" aria-label={`Actions for ${name}`}>
-            <button type="button" role="menuitem" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); onEdit('move') }}>Move</button>
-            <button type="button" role="menuitem" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); onEdit('swap') }}>Swap</button>
-            <button type="button" role="menuitem" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); onEdit('replace') }}>Replace</button>
-            <button type="button" role="menuitem" onClick={(event) => { event.currentTarget.closest('details')?.removeAttribute('open'); onEdit('remove') }}>
-              {entry.planId ? 'Skip' : 'Remove'}
-            </button>
-            {entry.isReplacement && <button type="button" role="menuitem" onClick={(event) => {
-              event.currentTarget.closest('details')?.removeAttribute('open')
-              onEdit('replace', true)
-            }}>Restore original</button>}
-            {onStartEarly && <button type="button" role="menuitem" disabled={starting} onClick={(event) => {
-              event.currentTarget.closest('details')?.removeAttribute('open')
-              onStartEarly()
-            }} aria-label={`Start ${name} early`}>Start workout</button>}
-          </div>
-        </details>}
+        {entry.status === 'scheduled' && <ActionMenu className="calendar-entry__menu" label={`Actions for ${name}`} items={[
+          { label: 'Move', onSelect: () => onEdit('move') },
+          { label: 'Swap', onSelect: () => onEdit('swap') },
+          { label: 'Replace', onSelect: () => onEdit('replace') },
+          !!entry.planId && { label: 'Skip', onSelect: () => onEdit('remove') },
+          entry.isReplacement && { label: 'Restore original', onSelect: () => onEdit('replace', true) },
+          !!onStartEarly && {
+            label: 'Start workout', ariaLabel: `Start ${name} early`, disabled: starting, onSelect: onStartEarly,
+          },
+          !entry.planId && { label: 'Remove', danger: true, onSelect: () => onEdit('remove') },
+        ]} />}
       </header>
       <p className="calendar-entry__metrics">
         {metricParts.map((part) => <span key={part}>{part}</span>)}
@@ -89,10 +95,10 @@ function EntryCard({ entry, profile, ftp, onEdit, onStart, onStartEarly, onLongP
       {entry.status === 'skipped' && <span className="calendar-entry__skipped">Skipped</span>}
       {entry.missed && <span className="calendar-entry__missed">Missed</span>}
       {entry.status === 'scheduled' && <div className="calendar-entry__actions">
-        {onStart && <button type="button" className="primary-button" onClick={(event) => {
+        {onStart && <Button type="button" variant="primary" onClick={(event) => {
           event.preventDefault()
           onStart()
-        }} disabled={starting} aria-label={`Start ${name}`}>Start</button>}
+        }} disabled={starting} aria-label={`Start ${name}`}>Start</Button>}
       </div>}
       {moved && <span className="calendar-entry__moved" tabIndex={0}
         title={`Originally ${entry.isReplacement ? `${originalName} · ` : ''}${displayDate(entry.originalDate, {
@@ -108,7 +114,7 @@ function EntryCard({ entry, profile, ftp, onEdit, onStart, onStartEarly, onLongP
   const classes = 'calendar-entry'
   function onPointerDown(event: PointerEvent<HTMLElement>) {
     if (entry.status !== 'scheduled' || !entry.planId || event.button !== 0 ||
-      (event.target instanceof Element && event.target.closest('button, summary, details'))) return
+      (event.target instanceof Element && event.target.closest('button, .action-menu'))) return
     const { pointerId, clientX, clientY, currentTarget } = event
     longPressTriggered.current = false
     pressTimer.current = window.setTimeout(() => {
@@ -140,7 +146,7 @@ function EntryCard({ entry, profile, ftp, onEdit, onStart, onStartEarly, onLongP
       onClick={(event) => {
         // The whole card opens the workout; its controls and the title link keep their own behaviour.
         if (!libraryPath || event.defaultPrevented || (event.target instanceof Element &&
-          event.target.closest('a, button, summary, details, input, select, label'))) return
+          event.target.closest('a, button, input, select, label, .action-menu'))) return
         navigate(libraryPath)
       }}
       onContextMenu={(event) => { if (longPressTriggered.current) event.preventDefault() }}>{inner}</article>
@@ -155,7 +161,7 @@ function RideCard({ ride }: { ride: CalendarRide }) {
   return <Link className="calendar-entry" data-state="completed" data-origin="ride" to={`/rides/${ride.id}`}
     aria-label={`View ride: ${ride.name}`}>
     <header className="calendar-entry__header">
-      <span className="calendar-entry__completed" aria-label="Completed" title="Completed">✓</span>
+      <span className="calendar-entry__completed" aria-label="Completed" title="Completed"><Icon icon={Check} size="small" /></span>
       <h4>{ride.name}</h4>
     </header>
     <p className="calendar-entry__metrics">
@@ -291,14 +297,6 @@ export function CalendarPage() {
     dragGhostRef.current = ghost
   }
 
-  function chooseCalendarAction(item: HTMLElement, open: () => void) {
-    const menu = item.closest('details')
-    menu?.removeAttribute('open')
-    // The dialog returns focus to what had it when it opened, so leave focus on the visible menu button.
-    menu?.querySelector('summary')?.focus()
-    open()
-  }
-
   function navigate(date: string) {
     if (isCalendarMonday(date)) setParams({ week: date })
   }
@@ -323,44 +321,29 @@ export function CalendarPage() {
 
   return (
     <section className="calendar-page" aria-labelledby="calendar-title">
-      <header className="calendar-page__header">
-        <h1 id="calendar-title">Training calendar</h1>
-        <div className="calendar-page__actions">
-          <button type="button" className="primary-button" onClick={() => setDialog({ add: days.includes(today) ? today : week })}>
-            <span aria-hidden="true">+ </span>Add workout
-          </button>
-          <details className="calendar-page__menu">
-            <summary aria-label="Calendar actions" title="Calendar actions"><span aria-hidden="true">⋯</span></summary>
-            <div className="calendar-page__menu-items" role="menu" aria-label="Calendar actions">
-              {activePlans.length > 0 && <button type="button" role="menuitem"
-                onClick={(event) => chooseCalendarAction(event.currentTarget, () => setDialog('break'))}>
-                <SubscriptionIcon name="calendarPause" />Plan a break
-              </button>}
-              <button type="button" role="menuitem"
-                onClick={(event) => chooseCalendarAction(event.currentTarget, () => setSubscriptionOpen(true))}>
-                <SubscriptionIcon name="calendarAdd" />Subscribe to calendar
-              </button>
-            </div>
-          </details>
-        </div>
-      </header>
+      <PageHeader title="Calendar" titleId="calendar-title" actions={
+        <>
+          <Button type="button" variant="primary" onClick={() => setDialog({ add: days.includes(today) ? today : week })}>
+            <Icon icon={Plus} />Add workout
+          </Button>
+          <ActionMenu label="Calendar actions" items={[
+            activePlans.length > 0 && { label: 'Plan a break', icon: CalendarOff, onSelect: () => setDialog('break') },
+            { label: 'Subscribe to calendar', icon: CalendarPlus, onSelect: () => setSubscriptionOpen(true) },
+          ]} />
+        </>
+      } />
       <nav className="calendar-week-nav" aria-label="Calendar week">
-        <button type="button" className="secondary-button" aria-label="Previous week"
-          onClick={() => navigate(addCalendarDays(week, -7))}>‹</button>
+        <button type="button" className="icon-button" aria-label="Previous week"
+          onClick={() => navigate(addCalendarDays(week, -7))}><Icon icon={ChevronLeft} /></button>
         <h2>{weekTitle}</h2>
-        <button type="button" className="secondary-button" aria-label="Next week"
-          onClick={() => navigate(addCalendarDays(week, 7))}>›</button>
-        <button type="button" className="secondary-button" onClick={() => navigate(mondayOf(today))}>This week</button>
+        <button type="button" className="icon-button" aria-label="Next week"
+          onClick={() => navigate(addCalendarDays(week, 7))}><Icon icon={ChevronRight} /></button>
+        <Button type="button" variant="secondary" onClick={() => navigate(mondayOf(today))}>This week</Button>
       </nav>
       <div role="status">{notice}</div>
       {startError && <p className="account-error" role="alert">{startError}</p>}
-      {calendar.isPending && <p role="status">Loading the calendar…</p>}
-      {calendar.error && (
-        <div role="alert">
-          <p>{calendar.error.message}</p>
-          <button type="button" className="secondary-button" onClick={() => void calendar.refetch()}>Try again</button>
-        </div>
-      )}
+      {calendar.isPending && <StateMessage kind="loading" message="Loading calendar…" />}
+      {calendar.error && <StateMessage kind="error" error={calendar.error} onRetry={() => void calendar.refetch()} />}
       {calendar.data && (
         <>
           {visiblePlans.map((plan) => {
@@ -390,16 +373,13 @@ export function CalendarPage() {
                     <span>{displayDate(date, { day: 'numeric', month: 'short' })}</span>
                   </time></h3>
                   {entries.length === 0 && rides.length === 0 && <div className="calendar-day__rest">
-                    <svg aria-hidden="true" viewBox="0 0 64 64">
-                      <path d="M15 38h30l5 8H23l-8-8Zm4 0V25c0-3 2-5 5-5h7v18m-12 8-3 7m24-7 3 7m-13-15h14c4 0 7 3 7 7v1" />
-                      <path d="M43 13h7l-6 7h7M34 9h6l-5 6h6" />
-                    </svg>
+                    <Icon icon={Sofa} size="tile" />
                     <strong>Rest day</strong>
                     <span>No workout scheduled</span>
                   </div>}
                   {entries.length === 0 && date >= today && <button type="button" className="calendar-day__add" onClick={() => setDialog({ add: date })}
                     aria-label={`Add workout on ${displayDate(date, { weekday: 'long', month: 'long', day: 'numeric' })}`}>
-                    <span aria-hidden="true">+</span>
+                    <Icon icon={Plus} />
                     <span>Add workout</span>
                   </button>}
                   {entries.map((entry) => {
@@ -421,22 +401,23 @@ export function CalendarPage() {
           <WeekSummary {...calendar.data.summary} originalPlanWeeks={calendar.data.originalPlanWeeks} />
         </>
       )}
-      {dialog && typeof dialog === 'object' && 'add' in dialog && <CalendarDialog title="Add workout" onClose={() => setDialog(null)}>
-        <AddWorkoutForm owner={owner} defaultDate={dialog.add}
+      {dialog && typeof dialog === 'object' && 'add' in dialog && <Dialog size="medium" title="Add workout" onClose={() => setDialog(null)}>
+        <AddWorkoutForm owner={owner} defaultDate={dialog.add} onCancel={() => setDialog(null)}
           onDone={(date) => done('Workout added to your calendar.', date)} />
-      </CalendarDialog>}
-      {dialog === 'break' && activePlans.length > 0 && <CalendarDialog title="Plan a break" onClose={() => setDialog(null)}>
-        <BreakForm owner={owner} plans={activePlans} defaultDate={days.includes(today) ? today : week}
+      </Dialog>}
+      {dialog === 'break' && activePlans.length > 0 && <Dialog size="medium" title="Plan a break" onClose={() => setDialog(null)}>
+        <BreakForm owner={owner} plans={activePlans} onCancel={() => setDialog(null)} defaultDate={days.includes(today) ? today : week}
           onDone={() => done('Break applied to the training plan.')} />
-      </CalendarDialog>}
+      </Dialog>}
       {subscriptionOpen && <CalendarSubscriptionDialog owner={owner} onClose={() => setSubscriptionOpen(false)} />}
-      {editing && editDialog && <CalendarDialog
+      {editing && editDialog && <Dialog
+        size={editDialog.action === 'remove' || editDialog.restoreOriginal ? 'small' : 'medium'}
         title={`${editDialog.action === 'remove' ? (editing.planId ? 'Skip' : 'Remove') : editDialog.restoreOriginal ? 'Restore original' : editDialog.action === 'replace' ? 'Replace' : editDialog.action === 'swap' ? 'Swap' : 'Move'} ${scheduleName(editing.workout.name)}`}
         onClose={() => setDialog(null)}>
         <EditEntryForm key={`${editing.id}-${editDialog.action}-${editDialog.restoreOriginal}`} owner={owner} entry={editing}
-          initialAction={editDialog.action} restoreOriginal={editDialog.restoreOriginal}
+          initialAction={editDialog.action} restoreOriginal={editDialog.restoreOriginal} onCancel={() => setDialog(null)}
           onDone={() => done(editDialog.action === 'remove' && editing.planId ? 'Workout skipped.' : 'Calendar updated.')} />
-      </CalendarDialog>}
+      </Dialog>}
     </section>
   )
 }

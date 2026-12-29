@@ -12,16 +12,22 @@ import {
   type Target,
   type WorkoutDocument,
 } from '@coregrind/workout-core'
-import { Issues, Modal } from './StudioShared'
+import { Dialog } from '../../components/Dialog'
+import { Issues } from './StudioShared'
 import {
   changeTargetMode,
   inputNumber,
+  numberText,
+  readNumberText,
   readTarget,
   suggestedIntervalName,
   targetDraft,
   type TargetDraft,
   type TargetMode,
 } from './intervalForm'
+import { Button } from '../../components/Button'
+import { ChevronDown, Minus, Plus } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 function Stepper({
   label,
@@ -53,7 +59,7 @@ function Stepper({
   const button = (delta: number) => (
     <button
       type="button"
-      className="secondary-button"
+      className="icon-button"
       aria-label={`${delta < 0 ? 'Decrease' : 'Increase'} ${label}`}
       onPointerDown={(e) => {
         if (e.button !== 0) return
@@ -71,7 +77,7 @@ function Stepper({
         if (e.detail === 0) action.current(delta)
       }}
     >
-      {delta < 0 ? '−' : '+'}
+      <Icon icon={delta < 0 ? Minus : Plus} />
     </button>
   )
   return (
@@ -152,13 +158,13 @@ function TargetFields({
       {power && value.mode !== 'none' && (
         <div className="studio-actions">
           <span>Stored as {value.unit === 'ftp' ? '% FTP' : 'watts'}</span>
-          <button
+          <Button
             type="button"
-            className="secondary-button"
+            variant="secondary"
             onClick={conversion}
           >
             Convert to {value.unit === 'ftp' ? 'watts' : '% FTP'}
-          </button>
+          </Button>
         </div>
       )}
       {fields.map((key) => (
@@ -170,7 +176,7 @@ function TargetFields({
             onStep={(delta) =>
               onChange({
                 ...value,
-                [key]: String((Number(value[key]) || 0) + delta),
+                [key]: numberText((Number(value[key]) || 0) + delta),
               })
             }
           >
@@ -228,12 +234,9 @@ export function StepEditor({
   const [repeats, setRepeats] = useState(String(initial.repeatCount ?? 1)),
     [recovery, setRecovery] = useState(!!initial.recoveryBetweenRepetitions)
   const [tolerances, setTolerances] = useState({
-    powerWatts: String(initial.tolerance?.powerWatts ?? ''),
-    powerRatio:
-      initial.tolerance?.powerRatio === undefined
-        ? ''
-        : String(initial.tolerance.powerRatio * 100),
-    cadenceRpm: String(initial.tolerance?.cadenceRpm ?? ''),
+    powerWatts: numberText(initial.tolerance?.powerWatts),
+    powerRatio: numberText(initial.tolerance?.powerRatio, 100),
+    cadenceRpm: numberText(initial.tolerance?.cadenceRpm),
   })
   const [issues, setIssues] = useState<Issue[]>([])
   const duration = inputNumber(minutes) * 60 + inputNumber(seconds)
@@ -297,17 +300,14 @@ export function StepEditor({
       const tolerance = Object.fromEntries(
         Object.entries(tolerances)
           .filter(([, value]) => value.trim() !== '')
-          .map(([key, value]) => {
-            const original =
-                initial.tolerance?.[key as keyof typeof initial.tolerance],
-              scale = key === 'powerRatio' ? 100 : 1
-            return [
-              key,
-              original !== undefined && value === String(original * scale)
-                ? original
-                : inputNumber(value) / scale,
-            ]
-          }),
+          .map(([key, value]) => [
+            key,
+            readNumberText(
+              value,
+              initial.tolerance?.[key as keyof typeof initial.tolerance],
+              key === 'powerRatio' ? 100 : 1,
+            ),
+          ]),
       )
       step = {
         ...initial,
@@ -383,12 +383,12 @@ export function StepEditor({
     onCommit(step, block)
   }
   return (
-    <Modal
+    <Dialog
       title={`${adding ? 'Add' : 'Edit'} ${initial.type === 'block' ? 'block' : 'interval'}`}
-      onCancel={onCancel}
-      className="interval-dialog"
+      size="panel"
+      onClose={onCancel}
     >
-      <form className="interval-form" onSubmit={submit} noValidate>
+      <form className="workout-studio interval-form" onSubmit={submit} noValidate>
         <label>
           Name
           <input
@@ -398,7 +398,6 @@ export function StepEditor({
               setName(e.target.value)
               setManual(true)
             }}
-            autoFocus
           />
         </label>
         {initial.type === 'block' ? (
@@ -609,9 +608,9 @@ export function StepEditor({
                         />{' '}
                         Spoken instruction when enabled in training settings
                       </label>
-                      <button
+                      <Button
                         type="button"
-                        className="secondary-button studio-danger"
+                        variant="danger"
                         onClick={() =>
                           setPrompts((values) =>
                             values.filter((v) => v.id !== p.id),
@@ -619,12 +618,12 @@ export function StepEditor({
                         }
                       >
                         Remove message
-                      </button>
+                      </Button>
                     </fieldset>
                   ))}
-                  <button
+                  <Button
                     type="button"
-                    className="secondary-button"
+                    variant="secondary"
                     disabled={prompts.length >= limits.authoredPrompts}
                     onClick={() =>
                       setPrompts((values) => [
@@ -639,13 +638,17 @@ export function StepEditor({
                       ])
                     }
                   >
-                    + Add message
-                  </button>
+                    <Icon icon={Plus} />
+                    Add message
+                  </Button>
                 </section>
               </>
             )}
             <details>
-              <summary>Advanced properties</summary>
+              <summary>
+                Advanced properties
+                <Icon icon={ChevronDown} className="expand-icon" />
+              </summary>
               <label>
                 Description
                 <textarea
@@ -687,15 +690,15 @@ export function StepEditor({
           </>
         )}
         <Issues issues={issues} />
-        <div className="studio-actions interval-actions">
-          <button className="secondary-button" type="button" onClick={onCancel}>
+        <div className="button-row interval-actions">
+          <Button variant="secondary" type="button" onClick={onCancel}>
             Cancel
-          </button>
-          <button className="primary-button" type="submit">
+          </Button>
+          <Button variant="primary" type="submit">
             Save {initial.type === 'block' ? 'block' : 'interval'}
-          </button>
+          </Button>
         </div>
       </form>
-    </Modal>
+    </Dialog>
   )
 }

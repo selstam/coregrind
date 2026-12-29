@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { Modal } from '../workouts/StudioShared'
+import { Dialog } from '../../components/Dialog'
 import { useSession } from './SessionProvider'
 import { PasswordChangeForm } from './PasswordChangeForm'
 import { useSignOut } from './useSignOut'
+import { Button } from '../../components/Button'
 
 export function AccountSettings() {
   const { session } = useSession()
@@ -26,17 +27,17 @@ export function AccountSettings() {
         </p>
       )}
       <div className="account-session-actions">
-        <button
+        <Button
           type="button"
-          className="secondary-button"
+          variant="secondary"
           disabled={logout.isPending}
           onClick={() => logout.mutate()}
         >
           {logout.isPending ? 'Signing out…' : 'Sign out'}
-        </button>
-        <button
+        </Button>
+        <Button
           type="button"
-          className="secondary-button"
+          variant="secondary"
           disabled={logout.isPending}
           onClick={() => {
             logoutEverywhere.reset()
@@ -44,12 +45,13 @@ export function AccountSettings() {
           }}
         >
           Sign out everywhere
-        </button>
+        </Button>
       </div>
       {confirmEverywhere && (
-        <Modal
+        <Dialog
           title="Sign out everywhere?"
-          onCancel={() => {
+          size="small"
+          onClose={() => {
             if (!logoutEverywhere.isPending) setConfirmEverywhere(false)
           }}
         >
@@ -58,31 +60,31 @@ export function AccountSettings() {
             other devices.
           </p>
           {logoutEverywhere.error && (
-            <p className="account-error" role="alert">
+            <p className="studio-error" role="alert">
               {logoutEverywhere.error.message}
             </p>
           )}
-          <div className="account-session-actions">
-            <button
+          <div className="button-row">
+            <Button
               type="button"
-              className="secondary-button"
+              variant="secondary"
               disabled={logoutEverywhere.isPending}
               onClick={() => setConfirmEverywhere(false)}
             >
               Cancel
-            </button>
-            <button
+            </Button>
+            <Button
               type="button"
-              className="primary-button"
+              variant="secondary"
               disabled={logoutEverywhere.isPending}
               onClick={() => logoutEverywhere.mutate()}
             >
               {logoutEverywhere.isPending
                 ? 'Signing out…'
                 : 'Sign out everywhere'}
-            </button>
+            </Button>
           </div>
-        </Modal>
+        </Dialog>
       )}
       <PasswordChangeForm />
     </section>

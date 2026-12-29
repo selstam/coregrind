@@ -1,13 +1,12 @@
-import { PageBreadcrumb } from '../../components/PageBreadcrumb'
-import { useMemo, useState } from 'react'
+import { PageHeader } from '../../components/PageHeader'
+import { useMemo, useState, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate, useParams } from 'react-router-dom'
+import { Navigate, useParams } from 'react-router-dom'
 import { isFinalSession } from '@coregrind/workout-core'
 import { activityKey, fetchActivities } from '../../api/activities'
 import { useSession } from '../account/SessionProvider'
 import { useProfile } from '../profile/ProfileProvider'
-import { Status } from '../workouts/StudioShared'
-import { ActivitySummary } from './ActivitySummary'
+import { ActivitySummary, ridesParent } from './ActivitySummary'
 import { ActivityCalendarLink } from './ActivityCalendarLink'
 import { ActivityBluetoothDebug } from './ActivityBluetoothDebug'
 import { ActivityListRow, stravaUploading } from './ActivityList'
@@ -24,14 +23,25 @@ import {
 import { activitySync } from './activitySync'
 import { listLocalSessions, type LocalSessionRecord } from './storage'
 import { sensorStatistics, telemetryKind } from './telemetry'
+import { Button, ButtonLink } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
+import { RotateCw } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 export function SavedActivityPanel({
   record,
   storageError = '',
   saving = false,
   onRetry,
+  notice,
+  closeAction,
+  closeError,
 }: {
   record: LocalSessionRecord
+  /** Shown below the title, before the calendar card. */
+  notice?: ReactNode
+  closeAction?: ReactNode
+  closeError?: string
   storageError?: string
   saving?: boolean
   onRetry?: () => Promise<boolean>
@@ -54,17 +64,28 @@ export function SavedActivityPanel({
       : (saved ?? record)
   return (
     <>
-      {query.error && (
-        <p className="studio-error" role="alert">
-          {query.error.message}
-        </p>
-      )}
-      {query.data?.synced && <ActivityCalendarLink owner={record.ownerId} id={record.id} />}
       <ActivitySummary
         record={displayed}
+        notice={
+          <>
+            {notice}
+            {query.error && (
+              <StateMessage
+                kind="error"
+                error={query.error}
+                onRetry={() => void query.refetch()}
+              />
+            )}
+            {query.data?.synced && (
+              <ActivityCalendarLink owner={record.ownerId} id={record.id} />
+            )}
+          </>
+        }
         storageError={storageError}
         saving={saving}
         onRetry={onRetry}
+        closeAction={closeAction}
+        closeError={closeError}
         synced={query.data?.synced}
         unavailable={!query.data}
         onSave={async (updated) => {
@@ -136,6 +157,7 @@ export function ActivitiesPage() {
         }),
     [local.data],
   )
+  const failed = [server, local].filter((query) => query.error)
   const ids = new Set(pending.map((record) => record.id))
   const activities = [
     ...pending,
@@ -150,41 +172,41 @@ export function ActivitiesPage() {
   const groups = groupActivitiesByDay(activities, timeZone, locale)
   return (
     <section className="workout-studio activity-list">
-      <PageBreadcrumb current="Rides" />
-      <header className="studio-heading studio-heading--page">
-        <h1>Rides</h1>
-        <div className="studio-actions activity-list__actions-bar">
+      <PageHeader
+        title="Rides"
+        actions={
+          <>
           {fitImport.button}
-          <button
+          <Button
             type="button"
-            className="secondary-button"
+            variant="secondary"
             onClick={() => {
               activitySync.retry()
               void server.refetch()
               void local.refetch()
             }}
           >
-            <span className="activity-list__refresh" aria-hidden="true">
-              ↻
-            </span>
+            <Icon icon={RotateCw} />
             Refresh and sync
-          </button>
-        </div>
-      </header>
+          </Button>
+          </>
+        }
+      />
       {fitImport.feedback}
-      {(local.isPending || server.isPending) && (
-        <p role="status">Loading rides…</p>
+      {(local.isPending || server.isPending) && !failed.length && (
+        <StateMessage kind="loading" message="Loading rides…" />
       )}
-      {local.error && (
-        <p className="studio-error" role="alert">
-          {local.error.message}
-        </p>
-      )}
-      {server.error && (
-        <p className="studio-error" role="alert">
-          {server.error.message} Local unsynced rides are shown below.
-          Synced rides require server access.
-        </p>
+      {failed.length > 0 && (
+        <StateMessage
+          kind="error"
+          error={failed[0].error!}
+          note={
+            server.error && pending.length > 0
+              ? 'Rides that are not synced yet are shown below.'
+              : undefined
+          }
+          onRetry={() => failed.forEach((query) => void query.refetch())}
+        />
       )}
       {activitySync.error && (
         <p className="studio-error" role="alert">
@@ -196,13 +218,16 @@ export function ActivitiesPage() {
         !local.error &&
         !server.error &&
         !activities.length && (
-          <section className="studio-panel">
-            <h2>No rides yet</h2>
-            <p>
-              Completed workouts and saved unfinished sessions will appear here.
-            </p>
-            <Link to="/library">Choose a workout</Link>
-          </section>
+          <StateMessage
+            kind="empty"
+            title="No rides yet"
+            message="Completed workouts and saved unfinished sessions will appear here."
+            action={
+              <ButtonLink variant="primary" to="/library">
+                Choose a workout
+              </ButtonLink>
+            }
+          />
         )}
       {groups.map((group) => (
         <section
@@ -234,22 +259,24 @@ export function ActivitiesPage() {
       ))}
       {!!server.data && server.data.total > 20 && (
         <nav className="studio-actions" aria-label="Activity pages">
-          <button
+          <Button
+            variant="secondary"
             disabled={offset === 0}
             onClick={() => setOffset(Math.max(0, offset - 20))}
           >
             Previous
-          </button>
+          </Button>
           <span>
             {offset + 1}–{Math.min(offset + 20, server.data.total)} of{' '}
             {server.data.total} synced rides
           </span>
-          <button
+          <Button
+            variant="secondary"
             disabled={offset + 20 >= server.data.total}
             onClick={() => setOffset(offset + 20)}
           >
             Next
-          </button>
+          </Button>
         </nav>
       )}
     </section>
@@ -268,20 +295,30 @@ export function ActivityPage() {
   })
   if (!query.data || query.error)
     return (
-      <Status
-        error={query.error}
-        retry={() => {
-          void query.refetch()
-        }}
-      />
+      <>
+        <PageHeader title="Ride" parent={ridesParent} />
+        {query.error ? (
+          <StateMessage
+            kind="error"
+            error={query.error}
+            onRetry={() => void query.refetch()}
+          />
+        ) : (
+          <StateMessage kind="loading" message="Loading ride…" />
+        )}
+      </>
     )
   if (!isFinalSession(query.data.record.snapshot.status))
     return <Navigate to="/recovery" replace />
   return (
     <>
-      {query.data.synced && <ActivityCalendarLink key={query.data.record.id} owner={session!.id} id={query.data.record.id} />}
       <ActivitySummary
         key={query.data.record.id}
+        notice={
+          query.data.synced && (
+            <ActivityCalendarLink owner={session!.id} id={query.data.record.id} />
+          )
+        }
         record={query.data.record}
         synced={query.data.synced}
         history={profile.values}

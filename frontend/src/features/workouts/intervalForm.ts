@@ -17,10 +17,24 @@ export interface TargetDraft {
 }
 export const inputNumber = (text: string) =>
   text.trim() === '' ? NaN : Number(text)
+/**
+ * Text for a number field. Scaling a stored ratio gives results such as
+ * 110.00000000000001, so the text is rounded as in the interval list.
+ */
+export const numberText = (value: number | undefined, scale = 1) =>
+  value === undefined ? '' : String(Number((value * scale).toFixed(4)))
+/** Reads a field back. Text the rider did not change keeps the exact stored value. */
+export const readNumberText = (
+  text: string,
+  original: number | undefined,
+  scale = 1,
+) =>
+  original !== undefined && text === numberText(original, scale)
+    ? original
+    : inputNumber(text) / scale
 export function targetDraft(t?: Target): TargetDraft {
   const scale = t?.unit === 'ftp' ? 100 : 1
-  const text = (value: number | undefined) =>
-    value === undefined ? '' : String(value * scale)
+  const text = (value: number | undefined) => numberText(value, scale)
   return {
     mode: !t
       ? 'none'
@@ -40,13 +54,9 @@ export function targetDraft(t?: Target): TargetDraft {
 }
 export function readTarget(d: TargetDraft, power: boolean): Target | undefined {
   if (d.mode === 'none') return undefined
-  const value = (key: 'target' | 'minimum' | 'maximum' | 'start' | 'end') => {
-    const original = d.original?.[key],
-      scale = power && d.unit === 'ftp' ? 100 : 1
-    return original !== undefined && d[key] === String(original * scale)
-      ? original
-      : inputNumber(d[key]) / scale
-  }
+  const scale = power && d.unit === 'ftp' ? 100 : 1
+  const value = (key: 'target' | 'minimum' | 'maximum' | 'start' | 'end') =>
+    readNumberText(d[key], d.original?.[key], scale)
   return {
     ...(power ? { unit: d.unit } : {}),
     ...(d.mode === 'fixed'

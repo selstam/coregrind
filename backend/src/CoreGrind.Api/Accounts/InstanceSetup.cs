@@ -138,7 +138,10 @@ internal sealed class InstanceSetup(AccountDbContext db, SetupState state, Setup
         if (!await state.IsRequiredAsync(cancellation)) return Closed();
 
         var email = request.Email!.Trim();
-        var user = new AccountUser { UserName = email, Email = email, EmailConfirmationRequired = true };
+        var user = new AccountUser
+        {
+            UserName = email, Email = email, EmailConfirmationRequired = true, RegisteredAtUtc = DateTimeOffset.UtcNow,
+        };
         if (!await Invitations.EnsureRolesAsync(roles) || !(await users.CreateAsync(user, request.Password!)).Succeeded ||
             !(await users.AddToRolesAsync(user, [Invitations.UserRole, Invitations.AdminRole])).Succeeded)
             return Results.Problem(statusCode: 400, title: "Could not create the administrator. Check the account details and try again.");

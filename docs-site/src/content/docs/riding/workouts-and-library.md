@@ -10,7 +10,7 @@ sidebar:
 - **My Library:** workouts you created, imported or saved. Only you can see them unless you publish them.
 - **Community:** everything else: workouts from the CoreGrind catalog and workouts other riders on your instance have published.
 
-Search, filter by duration and tags, and sort to find a workout. Each workout shows its duration, estimated training stress (TSS) and a profile of its power targets.
+Search, filter by duration and tags, and sort to find a workout. Select Duration, Est. TSS or IF to sort ascending, descending, then clear the sort. TSS and IF use your FTP; workouts without an available estimate appear last. On phones, use the Sort control. Each workout shows its duration, estimated training stress (TSS) and a profile of its power targets.
 
 ## Catalog workouts
 

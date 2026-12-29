@@ -1,27 +1,21 @@
 import { Link } from 'react-router-dom'
+import { Heart, Zap } from 'lucide-react'
+import { CadenceIcon, TrainerIcon } from '../../components/cyclingIcons'
+import { Icon } from '../../components/Icon'
 import { useDevices } from './DevicePanel'
 
 const sensors = [
-  { metric: 'powerWatts', label: 'Power', path: 'M13 2 4 14h7l-1 8 10-12h-7z' },
-  {
-    metric: 'heartRateBpm',
-    label: 'Heart rate',
-    path: 'M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z',
-  },
-  {
-    metric: 'cadenceRpm',
-    label: 'Cadence',
-    path: 'M4 10a8 8 0 0 1 13-4l3 3m0-5v5h-5m5 5a8 8 0 0 1-13 4l-3-3m0 5v-5h5',
-  },
+  { metric: 'powerWatts', label: 'Power', icon: Zap },
+  { metric: 'heartRateBpm', label: 'Heart rate', icon: Heart },
+  { metric: 'cadenceRpm', label: 'Cadence', icon: CadenceIcon },
 ] as const
-
-const trainerPath =
-  'M3 20h18m-5-3 2 3M6 17l-2 3m4-8L6 4m-2 0h5m5 8 4-7h4m-9 10a3 3 0 1 0-6 0 3 3 0 0 0 6 0Zm-3 0h3l2 2'
 
 export function DeviceIndicators({
   linkToDevices = false,
+  iconSize = 'small',
 }: {
   linkToDevices?: boolean
+  iconSize?: 'small' | 'training'
 }) {
   const { devices, selections } = useDevices()
   const trainerConnected = devices.some(
@@ -30,7 +24,7 @@ export function DeviceIndicators({
       state === 'connected' &&
       trainerCapabilities?.targetPower != null,
   )
-  const indicators = sensors.map(({ metric, label, path }) => {
+  const indicators = sensors.map(({ metric, label, icon }) => {
     const device = devices.find(
       ({ source }) => source.id === selections[metric],
     )
@@ -58,20 +52,20 @@ export function DeviceIndicators({
           : device
             ? 'disconnected'
             : 'no source selected'
-    return { label, path, state, description }
+    return { label, icon, state, description }
   })
   const items = [
     ...indicators,
     {
       label: 'Smart trainer',
-      path: trainerPath,
+      icon: TrainerIcon,
       state: trainerConnected ? 'active' : 'off',
       description: trainerConnected
         ? 'connected, supports target power'
         : 'no controllable trainer connected',
     },
   ]
-  const badges = items.map(({ label, description, state, path }) => {
+  const badges = items.map(({ label, description, state, icon }) => {
     const status = `${label}: ${description}`
     return (
       <span
@@ -82,19 +76,7 @@ export function DeviceIndicators({
         aria-label={status}
         title={status}
       >
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          width="17"
-          height="17"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.8"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d={path} />
-        </svg>
+        <Icon icon={icon} size={iconSize} />
       </span>
     )
   })

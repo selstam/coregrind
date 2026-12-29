@@ -5,6 +5,10 @@ import {
   activityKey,
   fetchActivityBluetoothDebug,
 } from '../../api/activities'
+import { Button, ButtonLink } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
+import { ChevronDown } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 export function ActivityBluetoothDebug({
   id,
@@ -27,11 +31,25 @@ export function ActivityBluetoothDebug({
       className="profile-card"
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
-      <summary>Bluetooth diagnostics</summary>
+      <summary>
+        Bluetooth diagnostics
+        <Icon icon={ChevronDown} className="expand-icon" />
+      </summary>
       {query.isPending && open && (
-        <p role="status">Loading Bluetooth diagnostics…</p>
+        <StateMessage
+          kind="loading"
+          inset
+          message="Loading Bluetooth diagnostics…"
+        />
       )}
-      {query.error && <p role="alert">{query.error.message}</p>}
+      {query.error && (
+        <StateMessage
+          kind="error"
+          inset
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
+      )}
       {!!query.data?.builds?.length && (
         <ul className="activity-debug-builds">
           {query.data.builds.map(({ frontendBuildId, backendBuildId }) => (
@@ -55,13 +73,13 @@ export function ActivityBluetoothDebug({
       )}
       {query.data && (query.data.events.length > 0 || offset > 0) && (
         <div className="profile-actions">
-          <a
-            className="secondary-button"
+          <ButtonLink
+            variant="secondary"
             href={activityBluetoothDebugDownloadUrl(id)}
             download
           >
             Download all events
-          </a>
+          </ButtonLink>
         </div>
       )}
       {query.data &&
@@ -74,26 +92,31 @@ export function ActivityBluetoothDebug({
             {query.data.events.map((event) => JSON.stringify(event)).join('\n')}
           </pre>
         ) : (
-          <p>No Bluetooth diagnostics have synced for this workout.</p>
+          <StateMessage
+            kind="empty"
+            inset
+            title="No Bluetooth diagnostics"
+            message="No Bluetooth diagnostics have synced for this workout."
+          />
         ))}
       {(offset > 0 || query.data?.nextOffset != null) && (
         <div className="profile-actions">
-          <button
+          <Button
             type="button"
-            className="secondary-button"
+            variant="secondary"
             disabled={offset === 0}
             onClick={() => setOffset(Math.max(0, offset - 10))}
           >
             Previous events
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
-            className="secondary-button"
+            variant="secondary"
             disabled={query.data?.nextOffset == null}
             onClick={() => setOffset(query.data?.nextOffset ?? offset)}
           >
             Next events
-          </button>
+          </Button>
         </div>
       )}
     </details>

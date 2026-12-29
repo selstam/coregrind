@@ -857,6 +857,10 @@ namespace CoreGrind.Infrastructure.Accounts.Migrations
                     b.Property<bool>("PhoneNumberConfirmed")
                         .HasColumnType("boolean");
 
+                    b.Property<DateTimeOffset?>("RegisteredAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("registered_at_utc");
+
                     b.Property<string>("SecurityStamp")
                         .HasColumnType("text");
 
@@ -1238,6 +1242,40 @@ namespace CoreGrind.Infrastructure.Accounts.Migrations
                     b.HasKey("UserId");
 
                     b.ToTable("first_workout_email_claims", (string)null);
+                });
+
+            modelBuilder.Entity("CoreGrind.Infrastructure.Email.FirstWorkoutReminderClaim", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("ClaimedAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("claimed_at_utc");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("first_workout_reminder_claims", (string)null);
+                });
+
+            modelBuilder.Entity("CoreGrind.Infrastructure.Email.InactivityReminder", b =>
+                {
+                    b.Property<string>("UserId")
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
+                    b.Property<DateTimeOffset>("LastSentAtUtc")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_sent_at_utc");
+
+                    b.Property<int>("SentCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("sent_count");
+
+                    b.HasKey("UserId");
+
+                    b.ToTable("inactivity_reminders", (string)null);
                 });
 
             modelBuilder.Entity("CoreGrind.Infrastructure.Plans.ActivatedTrainingPlan", b =>
@@ -1804,6 +1842,24 @@ namespace CoreGrind.Infrastructure.Accounts.Migrations
                 });
 
             modelBuilder.Entity("CoreGrind.Infrastructure.Email.FirstWorkoutEmailClaim", b =>
+                {
+                    b.HasOne("CoreGrind.Infrastructure.Accounts.AccountUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreGrind.Infrastructure.Email.FirstWorkoutReminderClaim", b =>
+                {
+                    b.HasOne("CoreGrind.Infrastructure.Accounts.AccountUser", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("CoreGrind.Infrastructure.Email.InactivityReminder", b =>
                 {
                     b.HasOne("CoreGrind.Infrastructure.Accounts.AccountUser", null)
                         .WithMany()

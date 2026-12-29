@@ -39,7 +39,6 @@ export const emailPreferenceCopy = {
   loading: 'Loading saved email preferences…',
   loadError: 'Email preferences could not be loaded.',
   saveError: 'Your email preference was not saved. Try again.',
-  retry: 'Try again',
   on: 'On',
   off: 'Off',
 } as const

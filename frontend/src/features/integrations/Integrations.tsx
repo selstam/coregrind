@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useRef, useState } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import {
   changeStrava,
   deliveriesKey,
@@ -15,7 +15,11 @@ import { activityFitUrl } from '../../api/activities'
 import coreGrindIcon from '../../assets/brand/coregrind-app-icon-dark.png'
 import stravaIcon from '../../assets/brand/strava-icon.png'
 import { useSession } from '../account/SessionProvider'
+import { Button, ButtonLink } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
 import './integrations.css'
+import { Check } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 const connectionMessages: Record<string, string> = {
   connected: 'Strava connected.',
@@ -102,16 +106,16 @@ export function IntegrationSettings() {
           </p>
         </div>
         {query.data?.available && (
-          <button
+          <Button
             type="button"
-            className="secondary-button"
+            variant="secondary"
             disabled={change.isPending}
             onClick={() =>
               change.mutate(query.data.connected ? 'disconnect' : 'connect')
             }
           >
             {query.data.connected ? 'Disconnect' : 'Connect Strava'}
-          </button>
+          </Button>
         )}
       </div>
       {query.data?.available && (
@@ -125,10 +129,19 @@ export function IntegrationSettings() {
       {outcome && Object.hasOwn(connectionMessages, outcome) && (
         <p role="status">{connectionMessages[outcome]}</p>
       )}
-      {(query.error || change.error) && (
-        <p className="studio-error" role="alert">
-          {(query.error ?? change.error)?.message}
-        </p>
+      {query.error ? (
+        <StateMessage
+          kind="error"
+          inset
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        change.error && (
+          <p className="studio-error" role="alert">
+            {change.error.message}
+          </p>
+        )
       )}
     </section>
   )
@@ -200,7 +213,7 @@ export function StravaSyncButton({
   if (state === 'sent' && !outcome)
     return (
       <span className="activity-delivery__strava-sent" role="status">
-        <span aria-hidden="true">✓</span>
+        <span><Icon icon={Check} size="small" /></span>
         <img src={stravaIcon} alt="Strava" />
         <span>Synced to Strava</span>
       </span>
@@ -213,8 +226,9 @@ export function StravaSyncButton({
         ? (sendError?.message ?? delivery.failureReason ?? undefined)
         : undefined
   return (
-    <button
-      className="primary-button activity-delivery__strava-button"
+    <Button
+      variant="primary"
+      className="activity-delivery__strava-button"
       data-tone={button.tone}
       disabled={button.disabled}
       aria-busy={button.tone === 'busy'}
@@ -222,7 +236,7 @@ export function StravaSyncButton({
       onClick={onSend}
     >
       {button.label}
-    </button>
+    </Button>
   )
 }
 
@@ -261,7 +275,7 @@ export function ActivityDestinations({
       {!compact && <div className="integration-row">
         <DestinationIcon destination="coregrind" />
         <div><strong>CoreGrind</strong><p>Saved</p></div>
-        <a className="secondary-button" href={activityFitUrl(id)} download>Download FIT</a>
+        <ButtonLink variant="secondary" href={activityFitUrl(id)} download>Download FIT</ButtonLink>
       </div>}
       {query.data?.destinations.map((delivery) =>
         delivery.destination === 'strava' ? (
@@ -281,12 +295,24 @@ export function ActivityDestinations({
           )
         ) : null,
       )}
-      {query.isPending && !compact && <p role="status">Checking delivery status…</p>}
+      {query.isPending && !compact && (
+        <StateMessage kind="loading" inset message="Checking delivery status…" />
+      )}
       {/* The compact button reports its own send failures. */}
-      {(query.error || (!compact && send.error)) && (
-        <p className="studio-error" role="alert">
-          {(query.error ?? send.error)?.message}
-        </p>
+      {query.error ? (
+        <StateMessage
+          kind="error"
+          inset
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
+      ) : (
+        !compact &&
+        send.error && (
+          <p className="studio-error" role="alert">
+            {send.error.message}
+          </p>
+        )
       )}
     </section>
   )
@@ -335,24 +361,24 @@ function StravaDelivery({
         )}
       </div>
       {activityUrl && (
-        <a
-          className="secondary-button"
+        <ButtonLink
+          variant="secondary"
           href={activityUrl}
           target="_blank"
           rel="noreferrer"
         >
           View on Strava
-        </a>
+        </ButtonLink>
       )}
       {canAct && connection !== 'connected' && (
-        <Link className="secondary-button" to="/settings/integrations">
+        <ButtonLink variant="secondary" to="/settings/integrations">
           Manage connection
-        </Link>
+        </ButtonLink>
       )}
       {canAct && connection === 'connected' && (
-        <button
+        <Button
           type="button"
-          className="secondary-button"
+          variant="secondary"
           disabled={busy}
           onClick={onSend}
         >
@@ -363,7 +389,7 @@ function StravaDelivery({
               : checkingExistingUpload
                 ? 'Check Strava again'
                 : 'Retry Strava upload'}
-        </button>
+        </Button>
       )}
     </div>
   )

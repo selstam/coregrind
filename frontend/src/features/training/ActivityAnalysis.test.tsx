@@ -140,7 +140,7 @@ describe('activity session events', () => {
         pauseReason: 'autoPause',
       },
     ])
-    expect(markup).toContain('<summary>Session events (1)</summary>')
+    expect(markup).toMatch(/<summary>\s*Session events \(1\)/)
     expect(markup).toContain('<li>0:10 · pause · Auto-pause</li>')
   })
 })

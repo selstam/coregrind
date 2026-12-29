@@ -20,7 +20,7 @@ export const durationOptions: { value: DurationFilter; label: string }[] = [
   { value: 'long', label: '13 weeks or more' },
 ]
 export const sessionsOptions: { value: SessionsFilter; label: string }[] = [
-  { value: 'all', label: 'Any sessions per week' },
+  { value: 'all', label: 'Any sessions' },
   { value: 'few', label: 'Up to 3 per week' },
   { value: 'four', label: '4 per week' },
   { value: 'many', label: '5 or more per week' },

@@ -14,6 +14,7 @@ import { themeStore } from '../../app/theme/bootstrap'
 import { useSession } from '../account/SessionProvider'
 import { isSettingsPath } from '../settings/sections'
 import { bluetoothDebug } from '../devices/bluetoothDebug'
+import { Button } from '../../components/Button'
 
 const ProfileContext = createContext<{
   profile: Profile
@@ -80,25 +81,25 @@ export function ProfileProvider({ children }: { children: ReactNode }) {
             {failure?.message ?? 'Restoring your saved profile and appearance.'}
           </p>
           {failure && (
-            <button
-              className="primary-button"
+            <Button
+              variant="primary"
               onClick={() => {
                 void query.refetch()
                 void regions.refetch()
               }}
             >
               Try again
-            </button>
+            </Button>
           )}
           {logout.error && <p role="alert">{logout.error.message}</p>}
           <p>
-            <button
-              className="secondary-button"
+            <Button
+              variant="secondary"
               disabled={logout.isPending}
               onClick={() => logout.mutate()}
             >
               Sign out
-            </button>
+            </Button>
           </p>
         </section>
       </main>

@@ -13,8 +13,13 @@ import {
 } from './virtualSpeed'
 import { displayDistance } from '../training/virtualDistance'
 import { sessionRuntime } from '../training/runtime'
-import { Modal } from '../workouts/StudioShared'
+import { Dialog } from '../../components/Dialog'
+import { Button } from '../../components/Button'
 import '../../styles/devices.css'
+import { ChevronDown, Plus } from 'lucide-react'
+import { ActionMenu } from '../../components/ActionMenu'
+import { Icon } from '../../components/Icon'
+import { TrainerIcon } from '../../components/cyclingIcons'
 
 const measurements = [
   { metric: 'powerWatts', label: 'Power', unit: 'W' },
@@ -88,13 +93,13 @@ function WheelCircumferenceField({
           disabled={disabled}
           onChange={(event) => setMillimeters(event.target.value)}
         />
-        <button
+        <Button
           type="submit"
-          className="secondary-button"
+          variant="secondary"
           disabled={disabled || millimeters === initial}
         >
           Save
-        </button>
+        </Button>
       </div>
     </form>
   )
@@ -153,9 +158,9 @@ function DeviceRow({
         {device.batteryPercent != null && `Battery ${device.batteryPercent}%`}
       </span>
       <div className="device-actions">
-        <button
+        <Button
           type="button"
-          className="secondary-button"
+          variant="secondary"
           aria-label={`${action} for ${name}`}
           disabled={disabled || (unavailable && !bluetoothAvailable)}
           onClick={() =>
@@ -171,49 +176,32 @@ function DeviceRow({
           }
         >
           {action}
-        </button>
+        </Button>
         {!virtual && (
-          <details
-            className="device-row__menu"
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && event.currentTarget.open) {
-                event.preventDefault()
-                event.stopPropagation()
-                event.currentTarget.open = false
-                event.currentTarget.querySelector('summary')?.focus()
-              }
-            }}
-          >
-            <summary aria-label={`Actions for ${name}`}>···</summary>
-            <div className="device-row__menu-actions">
-              {!unavailable && !stop && bluetoothAvailable && (
-                <button
-                  type="button"
-                  className="secondary-button"
-                  aria-label={`Select ${name} in browser`}
-                  disabled={disabled}
-                  onClick={() =>
+          <ActionMenu
+            label={`Actions for ${name}`}
+            items={[
+              !unavailable &&
+                !stop &&
+                bluetoothAvailable && {
+                  label: 'Select in browser',
+                  ariaLabel: `Select ${name} in browser`,
+                  disabled,
+                  onSelect: () =>
                     void deviceManager.discoverBluetoothDevice({
                       expectedId: device.source.id,
-                    })
-                  }
-                >
-                  Select in browser
-                </button>
-              )}
-              <button
-                type="button"
-                className="secondary-button studio-danger"
-                aria-label={`Remove device ${name}`}
-                disabled={disabled}
-                onClick={() =>
-                  void deviceManager.remove(device.source.id).catch(() => {})
-                }
-              >
-                Remove device
-              </button>
-            </div>
-          </details>
+                    }),
+                },
+              {
+                label: 'Remove device',
+                ariaLabel: `Remove device ${name}`,
+                danger: true,
+                disabled,
+                onSelect: () =>
+                  void deviceManager.remove(device.source.id).catch(() => {}),
+              },
+            ]}
+          />
         )}
       </div>
     </li>
@@ -223,9 +211,12 @@ function DeviceRow({
 export function DevicePanel({
   weightKg,
   unitSystem,
+  controls,
 }: {
   weightKg: number | null
   unitSystem: 'imperial' | 'metric'
+  /** The button size of the dialog this opens. */
+  controls?: 'standard' | 'training'
 }) {
   const state = useDevices()
   const legacy = useSyncExternalStore(
@@ -241,7 +232,6 @@ export function DevicePanel({
   const [picker, setPicker] = useState<Measurement | typeof speedMeasurement>()
   const [choice, setChoice] = useState('')
   const manageId = useId()
-  const selectId = useId()
   const manage = useRef<HTMLButtonElement>(null)
   const bluetooth = getBluetooth()
   const bluetoothAvailable = !!bluetooth
@@ -290,16 +280,7 @@ export function DevicePanel({
         aria-labelledby={`${manageId}-trainer`}
       >
         <span className="device-trainer__icon" aria-hidden="true">
-          <svg
-            width="26"
-            height="26"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.75"
-          >
-            <path d="M2 12h5l3-7 4 14 3-7h5" />
-          </svg>
+          <Icon icon={TrainerIcon} size="training" />
         </span>
         <div>
           <h2 id={`${manageId}-trainer`}>Trainer</h2>
@@ -391,9 +372,9 @@ export function DevicePanel({
                 )}
               </div>
               <div className="device-measurement__actions">
-                <button
+                <Button
                   type="button"
-                  className="device-text-button"
+                  variant="text"
                   aria-label={
                     device
                       ? `Change ${label.toLowerCase()} source`
@@ -406,15 +387,15 @@ export function DevicePanel({
                   }}
                 >
                   {device ? 'Change' : 'Choose source'}
-                </button>
+                </Button>
                 {device &&
                   !device.reconnecting &&
                   (device.state === 'disconnected' ||
                     device.state === 'error') &&
                   !state.unavailableDeviceIds?.has(device.source.id) && (
-                    <button
+                    <Button
                       type="button"
-                      className="device-text-button"
+                      variant="text"
                       disabled={disabled}
                       aria-label={`Retry ${device.source.name} for ${label.toLowerCase()}`}
                       onClick={() =>
@@ -424,7 +405,7 @@ export function DevicePanel({
                       }
                     >
                       Retry
-                    </button>
+                    </Button>
                   )}
               </div>
             </section>
@@ -462,9 +443,9 @@ export function DevicePanel({
             )}
           </div>
           <div className="device-measurement__actions">
-            <button
+            <Button
               type="button"
-              className="device-text-button"
+              variant="text"
               aria-label={
                 state.virtualSpeedSelected || speedDevice
                   ? 'Change speed source'
@@ -483,7 +464,7 @@ export function DevicePanel({
               {state.virtualSpeedSelected || speedDevice
                 ? 'Change'
                 : 'Choose source'}
-            </button>
+            </Button>
           </div>
         </section>
       </div>
@@ -494,26 +475,33 @@ export function DevicePanel({
             <button
               type="button"
               ref={manage}
-              className="device-text-button device-management__toggle"
+              className="device-management__toggle"
               aria-expanded={expanded}
               aria-controls={manageId}
               onClick={() => setExpanded(!expanded)}
             >
               Manage devices{' '}
-              <span aria-hidden="true">{expanded ? '⌃' : '⌄'}</span>
+              <Icon icon={ChevronDown} className="expand-icon" />
             </button>
           </h2>
-          <button
+          <Button
             type="button"
-            className="primary-button"
+            variant="primary"
             disabled={disabled || !bluetoothAvailable}
             onClick={() => {
               setExpanded(true)
               void deviceManager.discoverBluetoothDevice()
             }}
           >
-            {state.discovering ? 'Finding devices…' : '+ Add device'}
-          </button>
+            {state.discovering ? (
+              'Finding devices…'
+            ) : (
+              <>
+                <Icon icon={Plus} />
+                Add device
+              </>
+            )}
+          </Button>
         </header>
         {state.error && (
           <p className="device-management__message studio-error" role="alert">
@@ -537,9 +525,9 @@ export function DevicePanel({
         >
           <div className="device-management__group-heading">
             <h3>Saved devices</h3>
-            <button
+            <Button
               type="button"
-              className="device-text-button"
+              variant="text"
               disabled={
                 disabled ||
                 !state.devices.some(
@@ -550,7 +538,7 @@ export function DevicePanel({
               onClick={() => void deviceManager.disconnectAll().catch(() => {})}
             >
               Disconnect all
-            </button>
+            </Button>
           </div>
           {!bluetoothAvailable ? (
             <p className="device-muted">
@@ -567,16 +555,16 @@ export function DevicePanel({
             <ul className="device-list">{saved.map(renderRow)}</ul>
           )}
           {bluetoothAvailable && (
-            <button
+            <Button
               type="button"
-              className="device-text-button"
+              variant="text"
               disabled={disabled}
               onClick={() =>
                 void deviceManager.discoverBluetoothDevice({ browseAll: true })
               }
             >
               Browse all Bluetooth devices
-            </button>
+            </Button>
           )}
           {bluetooth && !!state.unavailableDeviceIds?.size && (
             <p className="device-muted">
@@ -603,12 +591,14 @@ export function DevicePanel({
       </section>
 
       {picker && (
-        <Modal
+        <Dialog
           title={`Choose ${picker.label.toLowerCase()} source`}
-          onCancel={() => setPicker(undefined)}
+          size="medium"
+          controls={controls}
+          onClose={() => setPicker(undefined)}
         >
           <form
-            className="device-picker"
+            className="dialog-form"
             onSubmit={(event) => {
               event.preventDefault()
               setPicker(undefined)
@@ -622,9 +612,9 @@ export function DevicePanel({
               ).catch(() => {})
             }}
           >
-            <label htmlFor={selectId}>Source</label>
+            <label>
+              Source
             <select
-              id={selectId}
               value={choice}
               onChange={(event) => setChoice(event.target.value)}
             >
@@ -645,17 +635,11 @@ export function DevicePanel({
                 </option>
               ))}
             </select>
-            <div className="device-actions">
-              <button
-                type="submit"
-                className="primary-button"
-                disabled={disabled}
-              >
-                Save source
-              </button>
-              <button
+            </label>
+            <div className="button-row">
+              <Button
                 type="button"
-                className="secondary-button"
+                variant="secondary"
                 onClick={() => {
                   setExpanded(true)
                   setPicker(undefined)
@@ -663,10 +647,17 @@ export function DevicePanel({
                 }}
               >
                 Manage devices
-              </button>
+              </Button>
+              <Button
+                type="submit"
+                variant="primary"
+                disabled={disabled}
+              >
+                Save source
+              </Button>
             </div>
           </form>
-        </Modal>
+        </Dialog>
       )}
     </section>
   )

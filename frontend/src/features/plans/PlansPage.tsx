@@ -1,7 +1,6 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
-import { PageBreadcrumb } from '../../components/PageBreadcrumb'
+import { PageHeader } from '../../components/PageHeader'
 import { activePlanKey, fetchActivePlan, fetchPlanCatalog, planCatalogKey } from '../../api/calendar'
 import { useSession } from '../account/SessionProvider'
 import { useProfile } from '../profile/ProfileProvider'
@@ -12,6 +11,9 @@ import {
 import {
   AbandonPlanDialog, ActivePlanBanner, PlanCard, PlanDayChart, PlanFacts, PlanIntensityLegend, planPath,
 } from './PlanComponents'
+import { Button, ButtonLink } from '../../components/Button'
+import { SearchField } from '../../components/SearchField'
+import { StateMessage } from '../../components/StateMessage'
 import './plans.css'
 
 export function PlansPage() {
@@ -21,12 +23,13 @@ export function PlansPage() {
   const [filters, setFilters] = useState<PlanFilters>(defaultFilters)
   const [abandoning, setAbandoning] = useState(false)
   const [notice, setNotice] = useState('')
-  const searchId = useId()
   const catalog = useQuery({ queryKey: planCatalogKey, queryFn: ({ signal }) => fetchPlanCatalog(signal) })
   const active = useQuery({
     queryKey: activePlanKey(owner, today),
     queryFn: ({ signal }) => fetchActivePlan(today, signal),
   })
+  // Both requests usually fail for the same reason, so the page shows one message and retries what failed.
+  const failed = [catalog, active].filter((query) => query.error)
   const activePlan = active.data ?? null
   const plans = (catalog.data ?? []).filter((plan) => plan.id !== activePlan?.hubPlanId)
   const shown = filterPlans(plans, filters)
@@ -36,14 +39,12 @@ export function PlansPage() {
 
   return (
     <section className="page plans-page" aria-labelledby="plans-title">
-      <header>
-        <PageBreadcrumb current="Plans" />
-        <h1 id="plans-title">Training plans</h1>
-        <p className="plans-page__intro">Find a plan that fits your goals and your week.</p>
-      </header>
+      <PageHeader title="Plans" titleId="plans-title" subtitle="Find a plan that fits your goals and your week." />
       <div role="status">{notice}</div>
 
-      {active.error && <p className="studio-error" role="alert">{active.error.message}</p>}
+      {failed.length > 0 && (
+        <StateMessage kind="error" error={failed[0].error!} onRetry={() => failed.forEach((query) => void query.refetch())} />
+      )}
       {activePlan && <ActivePlanBanner plan={activePlan} onAbandon={() => setAbandoning(true)} />}
       {spotlight && (
         <section className="plan-banner" aria-labelledby="spotlight-title">
@@ -56,41 +57,31 @@ export function PlansPage() {
           <PlanDayChart days={spotlight.summary.averageDayDurationSeconds}
             intensities={spotlight.summary.averageDayIntensityFactor} label="Average riding time per day" />
           <div className="plan-banner__actions">
-            <Link className="primary-button" to={planPath(spotlight)}>View plan</Link>
+            <ButtonLink variant="primary" to={planPath(spotlight)}>View plan</ButtonLink>
           </div>
         </section>
       )}
 
-      {catalog.isPending && <p role="status">Loading training plans…</p>}
-      {catalog.error && (
-        <div role="alert">
-          <p>{catalog.error.message}</p>
-          <button type="button" className="secondary-button" onClick={() => void catalog.refetch()}>Try again</button>
-        </div>
-      )}
+      {catalog.isPending && failed.length === 0 && <StateMessage kind="loading" message="Loading training plans…" />}
       {catalog.data && (
         <>
           {plans.length > 0 && (
             <form className="plan-filters" role="search" aria-label="Find training plans" onSubmit={(event) => event.preventDefault()}>
-              <label className="plan-filters__search" htmlFor={searchId}>
-                <span className="plan-sr-only">Search plans</span>
-                <input id={searchId} type="search" placeholder="Search plans" value={filters.search}
-                  onChange={(event) => set('search', event.target.value)} />
-              </label>
+              <SearchField label="Search plans" value={filters.search} onChange={(value) => set('search', value)} />
               <label>
-                <span className="plan-sr-only">Plan length</span>
+                <span className="sr-only">Plan length</span>
                 <select value={filters.duration} onChange={(event) => set('duration', event.target.value as PlanFilters['duration'])}>
                   {durationOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </label>
               <label>
-                <span className="plan-sr-only">Sessions per week</span>
+                <span className="sr-only">Sessions per week</span>
                 <select value={filters.sessions} onChange={(event) => set('sessions', event.target.value as PlanFilters['sessions'])}>
                   {sessionsOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                 </select>
               </label>
               <label>
-                <span className="plan-sr-only">Sort plans</span>
+                <span className="sr-only">Sort plans</span>
                 <select value={filters.sort} onChange={(event) => set('sort', event.target.value as PlanFilters['sort'])}>
                   {sortOptions.map((option) => <option key={option.value} value={option.value}>Sort: {option.label}</option>)}
                 </select>
@@ -107,16 +98,17 @@ export function PlansPage() {
               </p>}
             </header>
             {catalog.data.length === 0 && (
-              <p className="plan-empty">
-                No training plans are available yet. Plans appear here after this server has synced them from CoreGrind Hub.
-              </p>
+              <StateMessage kind="empty" headingLevel={3} title="No training plans yet"
+                message="Plans appear here after this server has synced them from CoreGrind Hub." />
             )}
-            {catalog.data.length > 0 && plans.length === 0 && <p className="plan-empty">No other plans are available yet.</p>}
+            {catalog.data.length > 0 && plans.length === 0 && (
+              <StateMessage kind="empty" headingLevel={3} title="No other plans yet"
+                message="You are following the only plan on this server." />
+            )}
             {plans.length > 0 && shown.length === 0 && (
-              <div className="plan-empty">
-                <p>No plans match your search and filters.</p>
-                <button type="button" className="secondary-button" onClick={() => setFilters(defaultFilters)}>Clear filters</button>
-              </div>
+              <StateMessage kind="empty" headingLevel={3} title="No plans match your filters"
+                message="Change or clear the search and filters to see more plans."
+                action={<Button type="button" variant="secondary" onClick={() => setFilters(defaultFilters)}>Clear filters</Button>} />
             )}
             <div className="plan-grid">
               {shown.map((plan) => <PlanCard key={`${plan.id}/${plan.version}`} plan={plan} />)}

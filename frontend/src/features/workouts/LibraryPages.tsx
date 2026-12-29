@@ -38,9 +38,21 @@ import {
   LibraryRowName,
   rememberRow,
   takeRow,
-  type BrowseReturn,
 } from './LibraryBrowseLayout'
-import { Modal, Status, StudioHeading } from './StudioShared'
+import { libraryParent, type BrowseReturn } from './browseReturn'
+import { Dialog } from '../../components/Dialog'
+import { Button, ButtonLink } from '../../components/Button'
+import { SearchField } from '../../components/SearchField'
+import { StateMessage } from '../../components/StateMessage'
+import {
+  Check,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+} from 'lucide-react'
+import { ActionMenu } from '../../components/ActionMenu'
+import { Icon } from '../../components/Icon'
+import { PageHeader } from '../../components/PageHeader'
 
 function libraryFilters(q: string, offset = 0) {
   return {
@@ -70,6 +82,7 @@ export function LibraryList({ recycle = false }: { recycle?: boolean }) {
   const [expanded, setExpanded] = useState(false)
   const [active, setActive] = useState(0)
   const lastRestored = useRef<string | null>(null)
+  const searchInput = useRef<HTMLInputElement>(null)
   const restore = useMutation({
     mutationFn: (item: LibraryItem) => restoreLibrary(item, session!.id),
     onSuccess: async () => {
@@ -129,12 +142,13 @@ export function LibraryList({ recycle = false }: { recycle?: boolean }) {
         actions={
           !recycle && (
             <>
-              <Link className="secondary-button" to="/library/import">
+              <ButtonLink variant="secondary" to="/library/import">
                 Import files
-              </Link>
-              <Link className="primary-button" to="/library/blocks/new">
-                + Create block
-              </Link>
+              </ButtonLink>
+              <ButtonLink variant="primary" to="/library/blocks/new">
+                <Icon icon={Plus} />
+                Create block
+              </ButtonLink>
             </>
           )
         }
@@ -147,60 +161,48 @@ export function LibraryList({ recycle = false }: { recycle?: boolean }) {
               setExpanded(false)
           }}
         >
-          <div className="studio-search-input">
-            <input
-              type="search"
-              maxLength={160}
-              role={recycle ? undefined : 'combobox'}
-              aria-autocomplete={recycle ? undefined : 'list'}
-              aria-expanded={recycle ? undefined : showSuggestions}
-              aria-controls={showSuggestions ? 'library-results' : undefined}
-              aria-activedescendant={
-                showSuggestions && rows[active]
-                  ? `suggestion-${rows[active].id}`
-                  : undefined
+          <SearchField
+            ref={searchInput}
+            maxLength={160}
+            role={recycle ? undefined : 'combobox'}
+            aria-autocomplete={recycle ? undefined : 'list'}
+            aria-expanded={recycle ? undefined : showSuggestions}
+            aria-controls={showSuggestions ? 'library-results' : undefined}
+            aria-activedescendant={
+              showSuggestions && rows[active]
+                ? `suggestion-${rows[active].id}`
+                : undefined
+            }
+            label={recycle ? 'Search deleted items' : 'Search blocks'}
+            value={q}
+            autoComplete="off"
+            onChange={updateQuery}
+            onFocus={() => setExpanded(true)}
+            onKeyDown={(event) => {
+              if (recycle) return
+              if (event.key === 'Escape' && showSuggestions) {
+                event.preventDefault()
+                event.stopPropagation()
+                setExpanded(false)
               }
-              aria-label={recycle ? 'Search deleted items' : 'Search blocks'}
-              placeholder={recycle ? 'Search deleted items' : 'Search blocks'}
-              value={q}
-              autoComplete="off"
-              onChange={(event) => updateQuery(event.target.value)}
-              onFocus={() => setExpanded(true)}
-              onKeyDown={(event) => {
-                if (recycle) return
-                if (event.key === 'Escape' && showSuggestions) {
-                  event.preventDefault()
-                  event.stopPropagation()
-                  setExpanded(false)
-                }
-                if (!rows.length) return
-                if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
-                  event.preventDefault()
-                  setExpanded(true)
-                  setActive(
-                    (index) =>
-                      (index +
-                        (event.key === 'ArrowDown' ? 1 : -1) +
-                        rows.length) %
-                      rows.length,
-                  )
-                }
-                if (event.key === 'Enter' && showSuggestions && rows[active]) {
-                  event.preventDefault()
-                  open(rows[active])
-                }
-              }}
-            />
-            {q && (
-              <button
-                type="button"
-                className="secondary-button"
-                onClick={() => updateQuery('')}
-              >
-                Clear
-              </button>
-            )}
-          </div>
+              if (!rows.length) return
+              if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+                event.preventDefault()
+                setExpanded(true)
+                setActive(
+                  (index) =>
+                    (index +
+                      (event.key === 'ArrowDown' ? 1 : -1) +
+                      rows.length) %
+                    rows.length,
+                )
+              }
+              if (event.key === 'Enter' && showSuggestions && rows[active]) {
+                event.preventDefault()
+                open(rows[active])
+              }
+            }}
+          />
           {showSuggestions && (
             <div
               className="studio-suggestions"
@@ -231,8 +233,17 @@ export function LibraryList({ recycle = false }: { recycle?: boolean }) {
           {restore.error.message}
         </p>
       )}
-      {query.isPending || query.error ? (
-        <Status error={query.error} retry={() => void query.refetch()} />
+      {query.error ? (
+        <StateMessage
+          kind="error"
+          error={query.error}
+          onRetry={() => void query.refetch()}
+        />
+      ) : query.isPending ? (
+        <StateMessage
+          kind="loading"
+          message={recycle ? 'Loading recycle bin…' : 'Loading block library…'}
+        />
       ) : (
         page && (
           <>
@@ -243,13 +254,42 @@ export function LibraryList({ recycle = false }: { recycle?: boolean }) {
               </p>
             </div>
             {page.total === 0 ? (
-              <p className="studio-panel">
-                {q
-                  ? 'No matching names.'
-                  : recycle
-                    ? 'The recycle bin is empty.'
-                    : 'Your block library is empty. Create a block or import a native file to get started.'}
-              </p>
+              q ? (
+                <StateMessage
+                  kind="empty"
+                  title={`No ${itemType}s match your search`}
+                  message="Try another name, or clear the search."
+                  action={
+                    <Button
+                      type="button"
+                      variant="secondary"
+                      onClick={() => {
+                        updateQuery('')
+                        searchInput.current?.focus()
+                      }}
+                    >
+                      Clear search
+                    </Button>
+                  }
+                />
+              ) : recycle ? (
+                <StateMessage
+                  kind="empty"
+                  title="The recycle bin is empty"
+                  message="Workouts and blocks you delete appear here."
+                />
+              ) : (
+                <StateMessage
+                  kind="empty"
+                  title="Your block library is empty"
+                  message="Create a block to reuse its intervals in your workouts."
+                  action={
+                    <ButtonLink variant="primary" to="/library/blocks/new">
+                      Create block
+                    </ButtonLink>
+                  }
+                />
+              )
             ) : (
               <LibraryBrowseList
                 name={recycle ? 'Item' : 'Block'}
@@ -272,8 +312,9 @@ export function LibraryList({ recycle = false }: { recycle?: boolean }) {
                             </time>
                           )}
                         </span>
-                        <button
-                          className="secondary-button workout-browse-restore"
+                        <Button
+                          variant="secondary"
+                          className="workout-browse-restore"
                           type="button"
                           disabled={restore.isPending}
                           onClick={() => restore.mutate(item)}
@@ -282,7 +323,7 @@ export function LibraryList({ recycle = false }: { recycle?: boolean }) {
                             ? 'Restoring…'
                             : 'Restore'}
                           <span className="sr-only"> {item.name}</span>
-                        </button>
+                        </Button>
                       </article>
                     ) : (
                       <Link
@@ -296,12 +337,11 @@ export function LibraryList({ recycle = false }: { recycle?: boolean }) {
                       >
                         <LibraryRowName {...item} ftp={ftpWatts} />
                         <LibraryRowMetrics {...item} ftp={ftpWatts} />
-                        <span
+                        <Icon
+                          icon={ChevronRight}
+                          size="small"
                           className="workout-browse-chevron"
-                          aria-hidden="true"
-                        >
-                          ›
-                        </span>
+                        />
                       </Link>
                     )}
                   </div>
@@ -326,15 +366,31 @@ export function WorkoutDetail() {
       queryFn: () => fetchLibraryItem(id!),
       retry: false,
     })
-  if (!query.data || query.error)
+  const context = useLocation().state as BrowseReturn | null
+  if (!query.data || query.error) {
+    // Until it loads, only the list it was opened from tells a block from a workout.
+    const block = context?.returnTo?.startsWith('/library/blocks')
     return (
-      <Status
-        error={query.error}
-        retry={() => {
-          void query.refetch()
-        }}
-      />
+      <>
+        <PageHeader
+          title={block ? 'Block' : 'Workout'}
+          parent={libraryParent(block ? 'blocks' : 'mine', context)}
+        />
+        {query.error ? (
+          <StateMessage
+            kind="error"
+            error={query.error}
+            onRetry={() => void query.refetch()}
+          />
+        ) : (
+          <StateMessage
+            kind="loading"
+            message={block ? 'Loading block…' : 'Loading workout…'}
+          />
+        )}
+      </>
     )
+  }
   return <Detail key={query.data.id + query.data.revision} item={query.data} />
 }
 
@@ -369,43 +425,37 @@ function Detail({ item }: { item: LibraryItem }) {
     [busy, setBusy] = useState(false),
     [starting, setStarting] = useState(false),
     [intensityOffset, setIntensityOffset] = useState(0),
-    [openMenu, setOpenMenu] = useState<'actions' | 'intensity' | null>(null),
+    [intensityOpen, setIntensityOpen] = useState(false),
     [publicationReview, setPublicationReview] = useState<
       'publish' | 'unpublish' | null
     >(null),
     [publicationFeedback, setPublicationFeedback] = useState('')
-  const actionsOpen = openMenu === 'actions'
-  const intensityOpen = openMenu === 'intensity'
-  const actions = useRef<HTMLDivElement>(null)
-  const actionsTrigger = useRef<HTMLButtonElement>(null)
-  const actionsId = useId()
   const intensity = useRef<HTMLDivElement>(null)
   const intensityTrigger = useRef<HTMLButtonElement>(null)
   const intensityId = useId()
-  const closeActions = () => {
-    setOpenMenu(null)
-    actionsTrigger.current?.focus()
+  const reviewPublication = (review: 'publish' | 'unpublish') => {
+    setPublicationFeedback('')
+    setPublicationReview(review)
   }
   useEffect(() => {
-    if (!openMenu) return
-    const menu = openMenu === 'actions' ? actions : intensity
+    if (!intensityOpen) return
     const dismiss = (event: PointerEvent) => {
       if (
         event.target instanceof Node &&
-        !menu.current?.contains(event.target)
+        !intensity.current?.contains(event.target)
       )
-        setOpenMenu(null)
+        setIntensityOpen(false)
     }
     document.addEventListener('pointerdown', dismiss)
     return () => document.removeEventListener('pointerdown', dismiss)
-  }, [openMenu])
+  }, [intensityOpen])
   const context = location.state as BrowseReturn | null
+  const parent = libraryParent(
+    item.kind === 'block' ? 'blocks' : 'mine',
+    context,
+  )
   const close = () =>
-    navigate(
-      context?.returnTo ??
-        (item.kind === 'block' ? '/library/blocks' : '/library'),
-      { state: context, replace: Boolean(context?.returnTo) },
-    )
+    navigate(parent.to, { state: parent.state, replace: parent.replace })
   useEffect(() => {
     const escape = (e: KeyboardEvent) => {
       if (
@@ -414,9 +464,8 @@ function Detail({ item }: { item: LibraryItem }) {
         !document.querySelector('dialog[open]')
       ) {
         e.preventDefault()
-        if (actionsOpen) closeActions()
-        else if (intensityOpen) {
-          setOpenMenu(null)
+        if (intensityOpen) {
+          setIntensityOpen(false)
           intensityTrigger.current?.focus()
         } else close()
       }
@@ -430,7 +479,7 @@ function Detail({ item }: { item: LibraryItem }) {
     : 'Start workout'
   const startWorkout = async () => {
     if (!session || startDisabled) return
-    setOpenMenu(null)
+    setIntensityOpen(false)
     setStarting(true)
     setError('')
     try {
@@ -479,112 +528,62 @@ function Detail({ item }: { item: LibraryItem }) {
   })
   return (
     <article className="workout-detail">
-      <StudioHeading title={item.name}>
-        <button className="secondary-button" onClick={close}>
-          Close ×
-        </button>
-        <div
-          className="workout-detail-actions"
-          ref={actions}
-          onBlur={(event) => {
-            if (
-              event.relatedTarget &&
-              !event.currentTarget.contains(event.relatedTarget)
-            )
-              setOpenMenu(null)
-          }}
-        >
-          <button
-            type="button"
-            className="workout-detail-actions__trigger secondary-button"
-            ref={actionsTrigger}
-            aria-label={
-              item.kind === 'workout' ? 'Workout actions' : 'Block actions'
-            }
-            aria-expanded={actionsOpen}
-            aria-controls={actionsId}
-            onClick={() => setOpenMenu(actionsOpen ? null : 'actions')}
-          >
-            <span aria-hidden="true">⋮</span>
-          </button>
-          <div
-            className="workout-detail-actions__panel"
-            id={actionsId}
-            hidden={!actionsOpen}
-          >
-            <Link to={`/library/${item.id}/edit`} state={context}>
-              Edit {item.kind}
-            </Link>
-            <button
-              type="button"
-              disabled={busy}
-              onClick={() => {
-                closeActions()
-                void duplicate()
-              }}
-            >
-              Duplicate / Save as
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                closeActions()
+      <PageHeader
+        title={item.name}
+        parent={parent}
+        actions={
+          <ActionMenu
+          label={item.kind === 'workout' ? 'Workout actions' : 'Block actions'}
+          items={[
+            {
+              label: `Edit ${item.kind}`,
+              to: `/library/${item.id}/edit`,
+              state: context,
+            },
+            {
+              label: 'Duplicate / Save as',
+              disabled: busy,
+              onSelect: () => void duplicate(),
+            },
+            {
+              label: `Export native ${item.kind === 'workout' ? '(.cgw)' : 'JSON'}`,
+              onSelect: () => {
                 try {
                   downloadNative(item.document, nativeText(item.document))
                 } catch (e) {
                   setError((e as Error).message)
                 }
-              }}
-            >
-              Export native {item.kind === 'workout' ? '(.cgw)' : 'JSON'}
-            </button>
-            {item.kind === 'workout' && (
-              <>
-                {item.publicationId && (
-                  <>
-                    <span className="workout-detail-actions__status">
-                      Published
-                    </span>
-                    <button
-                      type="button"
-                      onClick={async () => {
-                        closeActions()
-                        setPublicationFeedback(
-                          await copyCommunityLink(item.publicationId!),
-                        )
-                      }}
-                    >
-                      Copy link
-                    </button>
-                  </>
-                )}
-                <button
-                  type="button"
-                  onClick={() => {
-                    closeActions()
-                    setPublicationFeedback('')
-                    setPublicationReview(
-                      item.publicationId ? 'unpublish' : 'publish',
-                    )
-                  }}
-                >
-                  {item.publicationId ? 'Unpublish workout' : 'Publish workout'}
-                </button>
-              </>
-            )}
-            <button
-              type="button"
-              className="studio-danger"
-              onClick={() => {
-                closeActions()
-                setConfirm(true)
-              }}
-            >
-              Move to recycle bin
-            </button>
-          </div>
-        </div>
-      </StudioHeading>
+              },
+            },
+            item.kind === 'workout' &&
+              (item.publicationId
+                ? {
+                    label: 'Copy link',
+                    note: 'Published',
+                    onSelect: async () =>
+                      setPublicationFeedback(
+                        await copyCommunityLink(item.publicationId!),
+                      ),
+                  }
+                : {
+                    label: 'Publish workout',
+                    onSelect: () => reviewPublication('publish'),
+                  }),
+            item.kind === 'workout' &&
+              !!item.publicationId && {
+                label: 'Unpublish workout',
+                danger: true,
+                onSelect: () => reviewPublication('unpublish'),
+              },
+            {
+              label: 'Move to recycle bin',
+              danger: true,
+              onSelect: () => setConfirm(true),
+            },
+          ]}
+          />
+        }
+      />
       <LibraryNavigation
         detailSection={item.kind === 'block' ? 'blocks' : 'mine'}
       />
@@ -608,9 +607,9 @@ function Detail({ item }: { item: LibraryItem }) {
       {item.kind === 'workout' && (
         <div className="workout-detail-start">
           {trainingState === 'open' && !starting ? (
-            <Link className="primary-button" to="/training">
+            <ButtonLink variant="primary" size="large" to="/training">
               Return to current session
-            </Link>
+            </ButtonLink>
           ) : (
             <div
               className="workout-detail-start__control"
@@ -620,35 +619,39 @@ function Detail({ item }: { item: LibraryItem }) {
                   event.relatedTarget &&
                   !event.currentTarget.contains(event.relatedTarget)
                 )
-                  setOpenMenu(null)
+                  setIntensityOpen(false)
               }}
             >
-              <button
+              <Button
                 type="button"
-                className="primary-button workout-detail-start__main"
+                variant="primary"
+                size="large"
+                className="workout-detail-start__main"
                 disabled={startDisabled}
                 onClick={() => void startWorkout()}
               >
                 {starting ? 'Preparing…' : startLabel}
-              </button>
+              </Button>
               {!isWorkoutIntensityLocked(item.document) && (
                 <>
-                  <button
+                  <Button
                     type="button"
-                    className="primary-button workout-detail-start__trigger"
+                    variant="primary"
+                    size="large"
+                    className="workout-detail-start__trigger"
                     ref={intensityTrigger}
                     aria-label="Choose workout intensity modifier"
                     aria-expanded={intensityOpen && !startDisabled}
                     aria-controls={intensityId}
                     disabled={startDisabled}
                     onClick={() =>
-                      setOpenMenu(intensityOpen ? null : 'intensity')
+                      setIntensityOpen(!intensityOpen)
                     }
                   >
-                    <span aria-hidden="true" />
-                  </button>
+                    <Icon icon={ChevronDown} className="expand-icon" />
+                  </Button>
                   <div
-                    className="workout-detail-actions__panel workout-detail-start__options"
+                    className="workout-detail-start__options"
                     id={intensityId}
                     role="group"
                     aria-label="Workout intensity modifiers"
@@ -661,13 +664,13 @@ function Detail({ item }: { item: LibraryItem }) {
                         aria-pressed={offset === intensityOffset}
                         onClick={() => {
                           setIntensityOffset(offset)
-                          setOpenMenu(null)
+                          setIntensityOpen(false)
                           intensityTrigger.current?.focus()
                         }}
                       >
                         {formatIntensityOffset(offset)}
                         {offset === intensityOffset && (
-                          <span aria-hidden="true">✓</span>
+                          <Icon icon={Check} size="small" />
                         )}
                       </button>
                     ))}
@@ -695,9 +698,10 @@ function Detail({ item }: { item: LibraryItem }) {
         </p>
       )}
       {confirm && (
-        <Modal
+        <Dialog
           title="Move to recycle bin?"
-          onCancel={() => {
+          size="small"
+          onClose={() => {
             if (!remove.isPending) setConfirm(false)
           }}
         >
@@ -710,23 +714,24 @@ function Detail({ item }: { item: LibraryItem }) {
               {remove.error.message}
             </p>
           )}
-          <div className="studio-actions">
-            <button
-              className="secondary-button"
+          <div className="button-row">
+            <Button
+              variant="secondary"
               disabled={remove.isPending}
               onClick={() => setConfirm(false)}
             >
               Cancel
-            </button>
-            <button
-              className="primary-button"
+            </Button>
+            <Button
+              variant="danger"
+              confirm
               disabled={remove.isPending}
               onClick={() => remove.mutate()}
             >
               {remove.isPending ? 'Moving…' : 'Move to recycle bin'}
-            </button>
+            </Button>
           </div>
-        </Modal>
+        </Dialog>
       )}
     </article>
   )

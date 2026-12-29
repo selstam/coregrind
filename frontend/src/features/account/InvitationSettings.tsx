@@ -8,6 +8,9 @@ import {
   setOpenRegistration,
 } from '../../api/invitations'
 import { invitationLink } from './invitationLink'
+import { Button } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
+import { Dialog } from '../../components/Dialog'
 
 const queryKey = ['invitations'] as const
 const dateTime = new Intl.DateTimeFormat(undefined, {
@@ -30,6 +33,7 @@ export function InvitationSettings() {
   const [code, setCode] = useState('')
   const [recipient, setRecipient] = useState('')
   const [copyStatus, setCopyStatus] = useState('')
+  const [revoking, setRevoking] = useState<string | null>(null)
   const codeInput = useRef<HTMLInputElement>(null)
   const linkInput = useRef<HTMLInputElement>(null)
   const codeId = useId()
@@ -81,20 +85,15 @@ export function InvitationSettings() {
 
   return (
     <div className="invitation-settings">
-      {invitations.isPending && <p role="status">Loading invitations…</p>}
+      {invitations.isPending && (
+        <StateMessage kind="loading" message="Loading invitations…" />
+      )}
       {invitations.error && (
-        <div>
-          <p className="account-error" role="alert">
-            {invitations.error.message}
-          </p>
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => void invitations.refetch()}
-          >
-            Try again
-          </button>
-        </div>
+        <StateMessage
+          kind="error"
+          error={invitations.error}
+          onRetry={() => void invitations.refetch()}
+        />
       )}
       {invitations.data && (
         <>
@@ -119,14 +118,14 @@ export function InvitationSettings() {
               When open registration is off, new accounts need an invitation
               code.
             </p>
-            <button
+            <Button
               type="button"
-              className="primary-button"
+              variant="primary"
               disabled={busy || !canEmail}
               onClick={() => change.mutate({ kind: 'generate' })}
             >
               Generate ticket
-            </button>
+            </Button>
             {!canEmail && (
               <p>Registration and invitations require SMTP and a public site URL.</p>
             )}
@@ -141,22 +140,22 @@ export function InvitationSettings() {
               >
                 <label htmlFor={codeId}>Invitation code</label>
                 <input id={codeId} ref={codeInput} value={code} readOnly />
-                <button
+                <Button
                   type="button"
-                  className="secondary-button"
+                  variant="secondary"
                   onClick={() => void copy('code')}
                 >
                   Copy code
-                </button>
+                </Button>
                 <label htmlFor={linkId}>Invitation link</label>
                 <input id={linkId} ref={linkInput} value={link} readOnly />
-                <button
+                <Button
                   type="button"
-                  className="secondary-button"
+                  variant="secondary"
                   onClick={() => void copy('link')}
                 >
                   Copy invitation link
-                </button>
+                </Button>
                 <p role="status">{copyStatus}</p>
                 {canEmail && (
                   <>
@@ -174,13 +173,15 @@ export function InvitationSettings() {
                         email.reset()
                       }}
                     />
-                    <button
-                      type="submit"
-                      className="secondary-button"
-                      disabled={busy}
-                    >
-                      {email.isPending ? 'Sending invitation…' : 'Send invitation email'}
-                    </button>
+                    <div className="button-row">
+                      <Button
+                        type="submit"
+                        variant="secondary"
+                        disabled={busy}
+                      >
+                        {email.isPending ? 'Sending invitation…' : 'Send invitation email'}
+                      </Button>
+                    </div>
                     {email.isSuccess && (
                       <p role="status">
                         The SMTP server accepted the invitation email.
@@ -227,16 +228,14 @@ export function InvitationSettings() {
                       )}
                     </div>
                     {ticket.status === 'Unused' && (
-                      <button
+                      <Button
                         type="button"
-                        className="secondary-button"
+                        variant="danger"
                         disabled={busy}
-                        onClick={() =>
-                          change.mutate({ kind: 'revoke', id: ticket.id })
-                        }
+                        onClick={() => setRevoking(ticket.id)}
                       >
                         Revoke ticket
-                      </button>
+                      </Button>
                     )}
                   </li>
                 ))}
@@ -244,6 +243,27 @@ export function InvitationSettings() {
             )}
           </section>
         </>
+      )}
+      {revoking && (
+        <Dialog title="Revoke ticket?" size="small" onClose={() => setRevoking(null)}>
+          <p>This invitation code and its link will stop working.</p>
+          <div className="button-row">
+            <Button variant="secondary" onClick={() => setRevoking(null)}>
+              Cancel
+            </Button>
+            <Button
+              variant="danger"
+              confirm
+              disabled={busy}
+              onClick={() => {
+                change.mutate({ kind: 'revoke', id: revoking })
+                setRevoking(null)
+              }}
+            >
+              Revoke ticket
+            </Button>
+          </div>
+        </Dialog>
       )}
     </div>
   )

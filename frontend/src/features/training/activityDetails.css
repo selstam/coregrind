@@ -1,17 +1,17 @@
 .activity-details {
   display: grid;
-  gap: clamp(14px, 1.5vw, 22px);
+  gap: clamp(var(--cg-space-16), 1.5vw, var(--cg-space-24));
   container-type: inline-size;
 }
 
 .activity-details__sync-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--cg-space-12);
   flex-wrap: wrap;
-  padding: 14px 18px;
+  padding: var(--cg-space-12) var(--cg-space-16);
   border: 1px solid var(--cg-border-strong);
-  border-radius: 12px;
+  border-radius: var(--cg-radius-card);
   background: var(--cg-surface-panel);
 }
 
@@ -19,13 +19,13 @@
   flex: 1 1 240px;
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--cg-space-12);
   font-weight: 700;
 }
 
 .activity-details__sync-status > div {
   display: grid;
-  gap: 3px;
+  gap: var(--cg-space-4);
 }
 
 .activity-details__sync-status small {
@@ -42,7 +42,7 @@
   border-radius: 50%;
   background: var(--cg-status-success);
   color: var(--cg-surface-panel);
-  font-size: 1.6rem;
+  font-size: var(--cg-font-size-section-title);
   line-height: 1;
 }
 
@@ -94,7 +94,7 @@
 .activity-delivery__strava-sent {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--cg-space-8);
   color: var(--cg-status-success);
   font-weight: 700;
 }
@@ -115,60 +115,13 @@
   object-fit: contain;
 }
 
-.activity-details__header--completed {
-  padding-inline: clamp(8px, 1.5vw, 24px);
-}
-
-.activity-details__title-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 12px 16px;
-}
-
-.activity-details__title {
-  flex: 1 1 18rem;
-  min-width: 0;
-}
-
-.activity-details__actions {
-  margin-inline-start: auto;
-}
-
-.activity-details__actions > [role='alert'] {
-  flex-basis: 100%;
-  margin: 0;
-  color: var(--cg-status-error);
-}
-
-.activity-details .activity-details__header h1 {
-  margin: 0 0 4px;
-  font-size: clamp(1.75rem, 3.3vw, 3rem);
-  line-height: 1.12;
-}
-
-.activity-details .activity-details__header--completed h1 {
-  margin-top: 4px;
-}
-
-.activity-details__header :is(time, p) {
-  color: var(--cg-text-secondary);
-  font-size: clamp(0.95rem, 1.45vw, 1.25rem);
-}
-
-.activity-details__header time {
-  display: block;
-  margin-block-end: 4px;
-}
-
 .activity-ftp {
   display: grid;
-  gap: clamp(16px, 2.4cqi, 30px);
+  gap: clamp(var(--cg-space-16), 2.4cqi, var(--cg-space-32));
   min-width: 0;
-  padding: clamp(16px, 3cqi, 40px);
+  padding: clamp(var(--cg-space-16), 3cqi, var(--cg-space-32));
   border: 1px solid var(--cg-border-strong);
-  border-radius: 12px;
+  border-radius: var(--cg-radius-card);
   background-color: var(--cg-surface-panel);
 }
 
@@ -188,11 +141,11 @@
 .activity-ftp__values {
   display: flex;
   align-items: center;
-  gap: clamp(10px, 1.7cqi, 24px);
+  gap: clamp(var(--cg-space-8), 1.7cqi, var(--cg-space-24));
 }
 
 .activity-ftp__heading h2 {
-  font-size: clamp(1.25rem, 3.2cqi, 2.65rem);
+  font-size: var(--cg-font-size-card-title);
   line-height: 1.15;
 }
 
@@ -211,15 +164,11 @@
   );
 }
 
-.activity-ftp__icon svg {
-  inline-size: 64%;
-}
-
 .activity-ftp__body {
   display: grid;
   grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   align-items: center;
-  gap: clamp(14px, 3cqi, 36px);
+  gap: clamp(var(--cg-space-16), 3cqi, var(--cg-space-32));
 }
 
 .activity-ftp__values {
@@ -239,29 +188,29 @@
 
 .activity-ftp__increase {
   padding: 0.3em 0.7em;
-  border-radius: 999px;
+  border-radius: var(--cg-radius-full);
   background: var(--cg-color-primary);
   color: var(--cg-color-on-primary);
-  font-size: clamp(1rem, 2.3cqi, 1.75rem);
+  font-size: var(--cg-font-size-card-title);
   font-weight: 700;
   white-space: nowrap;
 }
 
 .activity-ftp__current,
 .activity-ftp__details {
-  font-size: clamp(0.95rem, 1.8cqi, 1.4rem);
+  font-size: var(--cg-font-size-body);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .activity-ftp p.activity-ftp__current {
-  margin-block-start: 10px;
+  margin-block-start: var(--cg-space-8);
   color: var(--cg-text-secondary);
 }
 
 .activity-ftp__details {
   display: grid;
-  gap: 7px;
+  gap: var(--cg-space-8);
 }
 
 .activity-ftp__time {
@@ -271,7 +220,7 @@
 .activity-ftp__profile {
   display: grid;
   grid-template-columns: max-content auto;
-  gap: 4px 16px;
+  gap: var(--cg-space-4) var(--cg-space-16);
   margin: 0;
 }
 
@@ -288,12 +237,12 @@
 }
 
 .activity-ftp__footer {
-  padding-block-start: clamp(14px, 2.2cqi, 24px);
+  padding-block-start: clamp(var(--cg-space-16), 2.2cqi, var(--cg-space-24));
   border-block-start: 1px solid var(--cg-border-strong);
 }
 
 .activity-ftp__footer > p {
-  margin-block-end: 10px;
+  margin-block-end: var(--cg-space-8);
 }
 
 @container (max-width: 660px) {
@@ -306,9 +255,9 @@
 .activity-charts {
   margin: 0;
   min-width: 0;
-  padding: clamp(16px, 1.5vw, 22px) 0;
+  padding: var(--cg-card-padding) 0;
   border: 1px solid var(--cg-border-strong);
-  border-radius: 12px;
+  border-radius: var(--cg-radius-card);
   background: var(--cg-surface-panel);
 }
 
@@ -320,7 +269,7 @@
 
 .activity-metrics > div {
   min-width: 0;
-  padding-inline: clamp(12px, 2.6cqi, 38px);
+  padding-inline: clamp(var(--cg-space-12), 2.6cqi, var(--cg-space-32));
 }
 
 .activity-metrics > div + div {
@@ -328,7 +277,7 @@
 }
 
 .activity-metrics dt {
-  font-size: clamp(0.9rem, 1.4vw, 1.25rem);
+  font-size: var(--cg-font-size-body);
   line-height: 1.2;
 }
 
@@ -337,7 +286,7 @@
 }
 
 .activity-metrics dd {
-  margin: 7px 0 0;
+  margin: var(--cg-space-8) 0 0;
   font-variant-numeric: tabular-nums;
 }
 
@@ -354,13 +303,13 @@
 
 .activity-details .activity-metrics small {
   display: block;
-  margin-top: 5px;
+  margin-top: var(--cg-space-4);
   color: var(--cg-text-secondary);
-  font-size: clamp(0.84rem, 1.4cqi, 1.2rem);
+  font-size: var(--cg-font-size-secondary);
 }
 
 .activity-charts {
-  padding-inline: clamp(10px, 2cqi, 30px);
+  padding-inline: clamp(var(--cg-space-12), 2cqi, var(--cg-space-24));
   --activity-plot-height: clamp(128px, 13vw, 190px);
 }
 
@@ -373,31 +322,31 @@
   justify-content: flex-end;
   align-items: center;
   flex-wrap: wrap;
-  gap: 8px 16px;
-  margin-top: 12px;
+  gap: var(--cg-space-8) var(--cg-space-16);
+  margin-top: var(--cg-space-12);
 }
 
 .activity-charts .training-profile-group + .training-profile {
-  margin-top: 10px;
+  margin-top: var(--cg-space-8);
 }
 
 .activity-chart__caption {
   display: flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 7px clamp(12px, 2.4cqi, 34px);
-  margin-bottom: 4px;
+  gap: var(--cg-space-8) clamp(var(--cg-space-12), 2.4cqi, var(--cg-space-32));
+  margin-bottom: var(--cg-space-4);
 }
 
 .activity-chart__caption strong {
-  font-size: clamp(1rem, 1.65vw, 1.5rem);
+  font-size: var(--cg-font-size-card-title);
 }
 
 .activity-charts .training-profile__legend {
   position: static;
   flex-wrap: wrap;
-  gap: 7px clamp(10px, 2cqi, 28px);
-  font-size: clamp(0.75rem, 1.2cqi, 1.1rem);
+  gap: var(--cg-space-8) clamp(var(--cg-space-8), 2cqi, var(--cg-space-24));
+  font-size: var(--cg-font-size-secondary);
   line-height: 1.3;
   white-space: normal;
 }
@@ -408,13 +357,13 @@
 
 .activity-charts .training-profile__legend span::before {
   width: clamp(12px, 1.8cqi, 26px);
-  margin-inline-end: 7px;
+  margin-inline-end: var(--cg-space-8);
   border-width: 3px;
   border-radius: 2px;
 }
 
 .activity-charts .activity-chart__power::before {
-  border-color: var(--cg-telemetry-activity-power);
+  border-color: var(--cg-telemetry-power);
 }
 
 .activity-charts .activity-chart__target::before {
@@ -441,7 +390,7 @@
       2.15rem,
       3.1cqi
     );
-  gap: clamp(4px, 0.8cqi, 12px);
+  gap: clamp(var(--cg-space-4), 0.8cqi, var(--cg-space-12));
   height: auto;
 }
 
@@ -453,12 +402,12 @@
 .activity-charts .training-profile__scale,
 .activity-chart__time-axis {
   color: var(--cg-text-secondary);
-  font-size: clamp(0.7rem, 1.15cqi, 1rem);
+  font-size: var(--cg-font-size-small);
   font-variant-numeric: tabular-nums;
 }
 
 .activity-chart__time-axis {
-  margin-top: -8px;
+  margin-top: calc(-1 * var(--cg-space-8));
   text-align: center;
 }
 
@@ -491,24 +440,25 @@
 }
 
 .activity-intervals h2 {
-  margin: 0 0 14px;
+  margin: 0 0 var(--cg-space-12);
+  font-size: var(--cg-font-size-section-title);
 }
 
 .activity-intervals__frame {
   border: 1px solid var(--cg-border-strong);
-  border-radius: 10px;
+  border-radius: var(--cg-radius-card);
   background: var(--cg-surface-panel);
 }
 
 .activity-intervals table {
   width: 100%;
   border-collapse: collapse;
-  font-size: clamp(0.82rem, 1.25cqi, 1.1rem);
+  font-size: var(--cg-font-size-secondary);
   font-variant-numeric: tabular-nums;
 }
 
 .activity-intervals :is(th, td) {
-  padding: 10px clamp(4px, 0.65cqi, 12px);
+  padding: var(--cg-space-8) clamp(var(--cg-space-4), 0.65cqi, var(--cg-space-12));
   text-align: center;
 }
 
@@ -560,7 +510,7 @@
 .activity-intervals
   :is(.activity-intervals__interval-heading, .activity-intervals__name) {
   width: 18%;
-  padding-inline-start: clamp(10px, 1.1cqi, 20px);
+  padding-inline-start: clamp(var(--cg-space-12), 1.1cqi, var(--cg-space-16));
   text-align: start;
   overflow-wrap: anywhere;
 }
@@ -614,8 +564,8 @@
 }
 
 .activity-intervals__note {
-  margin: 10px 0 0;
-  font-size: 0.9rem;
+  margin: var(--cg-space-8) 0 0;
+  font-size: var(--cg-font-size-secondary);
 }
 
 @container (max-width: 920px) {
@@ -626,7 +576,7 @@
 
   .activity-intervals :is(table, tbody) {
     display: block;
-    font-size: 0.95rem;
+    font-size: var(--cg-font-size-body);
   }
 
   .activity-intervals thead {
@@ -640,18 +590,18 @@
   .activity-intervals tbody tr {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    padding: 12px;
+    padding: var(--cg-space-12);
     border: 1px solid var(--cg-border-strong);
-    border-radius: 10px;
+    border-radius: var(--cg-radius-card);
     background: var(--cg-surface-panel);
   }
 
   .activity-intervals tbody tr + tr {
-    margin-block-start: 10px;
+    margin-block-start: var(--cg-space-8);
   }
 
   .activity-intervals tbody :is(th, td) {
-    padding: 5px 0;
+    padding: var(--cg-space-4) 0;
   }
 
   .activity-intervals .activity-intervals__name {
@@ -675,8 +625,8 @@
 
   .activity-intervals tbody .activity-intervals__group-top {
     position: relative;
-    margin-block-start: 5px;
-    padding-block-start: 2rem;
+    margin-block-start: var(--cg-space-4);
+    padding-block-start: var(--cg-space-32);
     border-block-start: 1px solid var(--cg-border);
   }
 
@@ -694,7 +644,30 @@
   }
 
   .activity-intervals__mobile-label {
-    font-size: 0.85rem;
+    font-size: var(--cg-font-size-secondary);
+  }
+}
+
+/* Six columns: size the numbers so a value and its unit fit on one line. */
+@container (min-width: 850.02px) {
+  .activity-metrics--sensors > div {
+    padding-inline: clamp(var(--cg-space-12), 1.6cqi, var(--cg-space-24));
+  }
+
+  .activity-metrics--sensors > div:first-child {
+    padding-inline-start: clamp(var(--cg-space-12), 2.6cqi, var(--cg-space-32));
+  }
+
+  .activity-metrics--sensors dd strong {
+    font-size: clamp(1.35rem, 2.7cqi, 2.5rem);
+  }
+
+  .activity-details .activity-metrics--sensors small {
+    font-size: var(--cg-font-size-secondary);
+  }
+
+  .activity-metrics dd :is(strong, small) {
+    white-space: nowrap;
   }
 }
 
@@ -702,12 +675,12 @@
   .activity-metrics--sensors {
     grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 12px;
+    row-gap: var(--cg-space-12);
   }
 
   .activity-metrics--sensors > div:nth-child(n + 4) {
     border-block-start: 1px solid var(--cg-border);
-    padding-block-start: 12px;
+    padding-block-start: var(--cg-space-12);
   }
 
   .activity-metrics--sensors > div:nth-child(4) {
@@ -732,7 +705,7 @@
   .activity-metrics--overview {
     grid-auto-flow: row;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 14px;
+    row-gap: var(--cg-space-12);
   }
 
   .activity-metrics--overview > div:nth-child(odd) {
@@ -741,7 +714,7 @@
 
   .activity-metrics--overview > div:nth-child(n + 3) {
     border-block-start: 1px solid var(--cg-border);
-    padding-block-start: 12px;
+    padding-block-start: var(--cg-space-12);
   }
 
   .activity-metrics--sensors {
@@ -751,7 +724,7 @@
   .activity-metrics--sensors > div + div {
     border-inline-start: 0;
     border-block-start: 1px solid var(--cg-border);
-    padding-block-start: 12px;
+    padding-block-start: var(--cg-space-12);
   }
 }
 .activity-bluetooth-debug {
@@ -771,7 +744,7 @@
 }
 
 .activity-charts .ride-chart + .ride-chart {
-  margin-top: 10px;
+  margin-top: var(--cg-space-8);
 }
 
 .activity-charts .ride-chart__reset {
@@ -780,7 +753,7 @@
 }
 
 .ride-chart__hint {
-  margin: 4px 0 0;
+  margin: var(--cg-space-4) 0 0;
   color: var(--cg-text-muted);
-  font-size: 0.8rem;
+  font-size: var(--cg-font-size-small);
 }

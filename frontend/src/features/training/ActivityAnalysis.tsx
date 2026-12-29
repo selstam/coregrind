@@ -11,6 +11,9 @@ import { activityPowerLoad } from './powerLoad'
 import { TrainingGraphs } from './TrainingGraphs'
 import type { LocalSessionRecord } from './storage'
 import { displayDistance } from './virtualDistance'
+import { Button } from '../../components/Button'
+import { ChevronDown } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 function SensorSummary({
   label,
@@ -209,7 +212,10 @@ export function ActivityAnalysis({ record }: { record: LocalSessionRecord }) {
           aria-label="Session breakdown"
         >
           <details>
-            <summary>Session events ({events.length})</summary>
+            <summary>
+              Session events ({events.length})
+              <Icon icon={ChevronDown} className="expand-icon" />
+            </summary>
             <ol>
               {events.slice(0, shown).map((event, index) => (
                 <li key={index}>
@@ -224,9 +230,9 @@ export function ActivityAnalysis({ record }: { record: LocalSessionRecord }) {
               ))}
             </ol>
             {shown < events.length && (
-              <button onClick={() => setShown(shown + 100)}>
+              <Button variant="secondary" onClick={() => setShown(shown + 100)}>
                 Show more events
-              </button>
+              </Button>
             )}
           </details>
         </section>

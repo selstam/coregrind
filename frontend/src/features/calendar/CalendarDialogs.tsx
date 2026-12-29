@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { formatDuration } from '@coregrind/workout-core'
 import {
@@ -9,57 +9,25 @@ import {
 import { displayDate, mondayOf } from './calendarDates'
 import { workoutFocusLabel } from '../workouts/workoutFocus'
 import { scheduleName } from './scheduleName'
-import { SubscriptionIcon } from './SubscriptionIcons'
 import appleLogo from '../../assets/calendar/apple.svg'
 import googleCalendarLogo from '../../assets/calendar/google-calendar.svg'
 import outlookLogo from '../../assets/calendar/outlook.svg'
-
-export function CalendarDialog({
-  title, onClose, children, closeButton = true, className, icon, subtitle,
-}: {
-  title: string
-  onClose: () => void
-  children: ReactNode
-  /** Leave out the header Close button when the dialog's own actions include a cancel. Escape still closes it. */
-  closeButton?: boolean
-  className?: string
-  /** With an icon, the header shows it beside the title and subtitle, and Close becomes a cross. */
-  icon?: ReactNode
-  subtitle?: string
-}) {
-  const ref = useRef<HTMLDialogElement>(null)
-  const id = useId()
-  useEffect(() => {
-    const dialog = ref.current
-    dialog?.showModal()
-    return () => dialog?.close()
-  }, [])
-  return (
-    <dialog
-      className={className ? `calendar-dialog ${className}` : 'calendar-dialog'}
-      aria-labelledby={id}
-      ref={ref}
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-    >
-      <header className="calendar-dialog__header">
-        {icon ? <div className="calendar-dialog__heading">
-          <span className="calendar-dialog__icon">{icon}</span>
-          <div>
-            <h2 id={id}>{title}</h2>
-            {subtitle && <p>{subtitle}</p>}
-          </div>
-        </div> : <h2 id={id}>{title}</h2>}
-        {closeButton && (icon
-          ? <button type="button" className="calendar-dialog__close" aria-label="Close" onClick={onClose}><SubscriptionIcon name="close" /></button>
-          : <button type="button" className="secondary-button" onClick={onClose}>Close</button>)}
-      </header>
-      {children}
-    </dialog>
-  )
-}
+import { Button, ButtonLink } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
+import {
+  Ban,
+  CalendarPlus,
+  ChevronDown,
+  CircleCheck,
+  CircleMinus,
+  Copy,
+  ExternalLink,
+  Info,
+  Lock,
+  RotateCw,
+} from 'lucide-react'
+import { Dialog } from '../../components/Dialog'
+import { Icon } from '../../components/Icon'
 
 const calendarApps: { name: string; logo: string; steps: string[]; link?: { href: string; label: string } }[] = [
   {
@@ -115,13 +83,14 @@ export function CalendarSubscriptionDialog({ owner, onClose }: { owner: string; 
   }
   const enabled = subscription.data?.enabled === true
   const url = subscription.data?.url
-  return <CalendarDialog title="Subscribe to calendar" subtitle="Keep your training schedule in sync."
-    icon={<SubscriptionIcon name="calendarAdd" />} className="calendar-subscription" onClose={onClose}>
-    {subscription.isPending && <p role="status">Loading subscription status…</p>}
-    {subscription.error && <p className="studio-error" role="alert">{subscription.error.message}</p>}
+  return <Dialog title="Subscribe to calendar" subtitle="Keep your training schedule in sync."
+    icon={<Icon icon={CalendarPlus} size="tile" />} size="large" onClose={onClose}>
+    {subscription.isPending && <StateMessage kind="loading" inset message="Loading subscription status…" />}
+    {subscription.error && <StateMessage kind="error" inset error={subscription.error}
+      onRetry={() => void subscription.refetch()} />}
     {subscription.data && <>
       <div className="calendar-subscription__status" data-enabled={enabled}>
-        <SubscriptionIcon name={enabled ? 'check' : 'off'} />
+        <Icon icon={enabled ? CircleCheck : CircleMinus} />
         <div role="status">
           <h3>Calendar subscription</h3>
           <p>{!enabled ? 'Enable it to get a private link for your calendar app.'
@@ -137,55 +106,60 @@ export function CalendarSubscriptionDialog({ owner, onClose }: { owner: string; 
           <label htmlFor={urlId}>Subscription URL</label>
           <div className="calendar-subscription__url">
             <input id={urlId} ref={input} type="url" readOnly value={url} onFocus={(event) => event.currentTarget.select()} />
-            <button type="button" className="primary-button" onClick={() => void copyUrl()}>
-              <SubscriptionIcon name="copy" />Copy URL
-            </button>
+            <Button type="button" variant="primary" onClick={() => void copyUrl()}>
+              <Icon icon={Copy} />Copy URL
+            </Button>
           </div>
         </>}
         <p className="calendar-subscription__privacy">
-          <SubscriptionIcon name="lock" />Keep this link private. Anyone with the URL can view your training calendar.
+          <Icon icon={Lock} size="small" />Keep this link private. Anyone with the URL can view your training calendar.
         </p>
-        {!enabled && <button type="button" className="primary-button" disabled={change.isPending}
-          onClick={() => change.mutate('enable')}>Enable subscription</button>}
+        {!enabled && <div className="button-row">
+          <Button type="button" variant="primary" disabled={change.isPending}
+            onClick={() => change.mutate('enable')}>Enable subscription</Button>
+        </div>}
         {feedback && <p role="status">{feedback}</p>}
       </div>
       {url && <section className="calendar-subscription__apps" aria-labelledby={appsId}>
         <h3 id={appsId}>Add to your calendar app</h3>
         {calendarApps.map((app) => <details key={app.name}>
-          <summary><img src={app.logo} alt="" width="28" height="28" />{app.name}<SubscriptionIcon name="chevron" /></summary>
+          <summary><img src={app.logo} alt="" width="28" height="28" />{app.name}<Icon icon={ChevronDown} className="expand-icon" /></summary>
           <div className="calendar-subscription__steps">
             <ol>{app.steps.map((step) => <li key={step}>{step}</li>)}</ol>
-            {app.link && <a href={app.link.href} target="_blank" rel="noopener noreferrer">
-              {app.link.label}<SubscriptionIcon name="external" />
-            </a>}
+            {app.link && <ButtonLink variant="secondary" href={app.link.href} target="_blank" rel="noopener noreferrer">
+              {app.link.label}<Icon icon={ExternalLink} />
+            </ButtonLink>}
           </div>
         </details>)}
       </section>}
       <div className="calendar-subscription__note">
-        <h3><SubscriptionIcon name="info" />Good to know</h3>
+        <h3><Icon icon={Info} />Good to know</h3>
         <p>Workouts appear as all-day events without blocking your availability. Changes may take some time to appear, depending on your calendar app.</p>
       </div>
       {enabled && <div className="calendar-subscription__actions">
-        <button type="button" disabled={change.isPending} onClick={() => setConfirm('regenerate')}>
-          <SubscriptionIcon name="refresh" />Regenerate URL
-        </button>
-        <button type="button" className="calendar-subscription__disable" disabled={change.isPending} onClick={() => setConfirm('disable')}>
-          <SubscriptionIcon name="disable" />Disable subscription
-        </button>
+        <Button variant="secondary" type="button" disabled={change.isPending} onClick={() => setConfirm('regenerate')}>
+          <Icon icon={RotateCw} />Regenerate URL
+        </Button>
+        <Button type="button" variant="danger" disabled={change.isPending} onClick={() => setConfirm('disable')}>
+          <Icon icon={Ban} />Disable subscription
+        </Button>
       </div>}
       {confirm && <div className="calendar-subscription__confirm">
         <p>{confirm === 'regenerate'
           ? 'The current URL will stop working. Update every external calendar app with the new URL.'
           : 'The current URL will stop working. External apps may keep data they already fetched.'}</p>
-        <button type="button" className="primary-button" disabled={change.isPending} onClick={() => change.mutate(confirm)}>
-          {confirm === 'regenerate' ? 'Confirm regeneration' : 'Confirm disable'}
-        </button>
-        <button type="button" className="secondary-button" disabled={change.isPending} onClick={() => setConfirm(null)}>Cancel</button>
+        <div className="button-row">
+          <Button type="button" variant="secondary" disabled={change.isPending} onClick={() => setConfirm(null)}>Cancel</Button>
+          <Button type="button" variant={confirm === 'disable' ? 'danger' : 'secondary'} confirm={confirm === 'disable'}
+            disabled={change.isPending} onClick={() => change.mutate(confirm)}>
+            {confirm === 'regenerate' ? 'Confirm regeneration' : 'Confirm disable'}
+          </Button>
+        </div>
       </div>}
       {change.error && <p className="studio-error" role="alert">{change.error.message}</p>}
       {feedback && <p role="status">{feedback}</p>}
     </>}
-  </CalendarDialog>
+  </Dialog>
 }
 
 function useCalendarSave<T>(owner: string, commit: () => Promise<T>, done: () => void) {
@@ -224,13 +198,13 @@ export function WorkoutPicker({ owner, onChange, entry }: {
   return (
     <>
       {entry?.workout.focus && (
-        <button type="button" className="secondary-button" onClick={() => {
+        <Button type="button" variant="secondary" onClick={() => {
           setSearchAll(!searchAll)
           setSelected('')
           onChange(null)
         }}>
           {target ? 'Search all workouts' : 'Back to same-focus suggestions'}
-        </button>
+        </Button>
       )}
       {!target && (
         <label>
@@ -259,37 +233,40 @@ export function WorkoutPicker({ owner, onChange, entry }: {
           ))}
         </select>
       </label>
-      {query.isPending && <p role="status">Loading workouts…</p>}
-      {query.isSuccess && options.length === 0 && <p role="status">
-        {target ? 'No other local workouts share this focus.' : 'No matching workouts.'}
-      </p>}
-      <ErrorMessage error={query.error} />
+      {query.isPending && <StateMessage kind="loading" inset message="Loading workouts…" />}
+      {query.isSuccess && options.length === 0 && <StateMessage kind="empty" inset headingLevel={3}
+        title={target ? 'No suggestions' : 'No matching workouts'}
+        message={target ? 'No other local workouts share this focus.' : 'Try another name.'} />}
+      {query.error && <StateMessage kind="error" inset error={query.error} onRetry={() => void query.refetch()} />}
     </>
   )
 }
 
-export function AddWorkoutForm({ owner, defaultDate, onDone }: {
-  owner: string; defaultDate: string; onDone: (date: string) => void
+export function AddWorkoutForm({ owner, defaultDate, onDone, onCancel }: {
+  owner: string; defaultDate: string; onDone: (date: string) => void; onCancel: () => void
 }) {
   const [date, setDate] = useState(defaultDate)
   const [choice, setChoice] = useState<WorkoutChoice | null>(null)
   const [entryId] = useState(() => crypto.randomUUID())
   const save = useCalendarSave(owner, () => addCalendarWorkout(owner, entryId, date, choice!), () => onDone(date))
   return (
-    <form className="calendar-form" onSubmit={(event) => {
+    <form className="dialog-form" onSubmit={(event) => {
       event.preventDefault()
       if (date && choice) save.mutate()
     }}>
       <WorkoutPicker owner={owner} onChange={setChoice} />
       <label>Date <input required type="date" value={date} onChange={(event) => setDate(event.target.value)} /></label>
       <ErrorMessage error={save.error} />
-      <button type="submit" className="primary-button" disabled={!date || !choice || save.isPending}>Add workout</button>
+      <div className="button-row">
+        <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" variant="primary" disabled={!date || !choice || save.isPending}>Add workout</Button>
+      </div>
     </form>
   )
 }
 
-export function EditEntryForm({ owner, entry, onDone, initialAction, restoreOriginal = false }: {
-  owner: string; entry: CalendarEntry; onDone: () => void
+export function EditEntryForm({ owner, entry, onDone, onCancel, initialAction, restoreOriginal = false }: {
+  owner: string; entry: CalendarEntry; onDone: () => void; onCancel: () => void
   initialAction: 'move' | 'swap' | 'replace' | 'remove'
   restoreOriginal?: boolean
 }) {
@@ -321,7 +298,7 @@ export function EditEntryForm({ owner, entry, onDone, initialAction, restoreOrig
     (action !== 'swap' || Boolean(partner)) && (action !== 'replace' || restoreOriginal || replacement !== 'workout' || Boolean(choice))
   const removeLabel = entry.planId ? 'Skip workout' : 'Remove workout'
   return (
-    <form className="calendar-form" onSubmit={(event) => {
+    <form className="dialog-form" onSubmit={(event) => {
       event.preventDefault()
       if (available) save.mutate()
     }}>
@@ -343,7 +320,7 @@ export function EditEntryForm({ owner, entry, onDone, initialAction, restoreOrig
             </select>
           </label>
           {query.isSuccess && partners.length === 0 && <p>No other scheduled workouts on this day.</p>}
-          <ErrorMessage error={query.error} />
+          {query.error && <StateMessage kind="error" inset error={query.error} onRetry={() => void query.refetch()} />}
         </>
       )}
       {action === 'replace' && (
@@ -373,18 +350,22 @@ export function EditEntryForm({ owner, entry, onDone, initialAction, restoreOrig
           : 'This workout will be removed from your schedule.'}</p>
       )}
       <ErrorMessage error={save.error} />
-      <button type="submit" className="primary-button" disabled={!available}>
-        {action === 'remove' ? removeLabel : action === 'move' ? 'Move workout' :
-          action === 'swap' ? 'Swap workouts' : restoreOriginal || replacement === 'original' ? 'Restore original' : 'Save replacement'}
-      </button>
+      <div className="button-row">
+        <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
+        <Button type="submit" variant={action !== 'remove' ? 'primary' : entry.planId ? 'secondary' : 'danger'}
+          confirm={action === 'remove' && !entry.planId} disabled={!available}>
+          {action === 'remove' ? removeLabel : action === 'move' ? 'Move workout' :
+            action === 'swap' ? 'Swap workouts' : restoreOriginal || replacement === 'original' ? 'Restore original' : 'Save replacement'}
+        </Button>
+      </div>
     </form>
   )
 }
 
 const shortDate = (date: string) => displayDate(date, { weekday: 'short', day: 'numeric', month: 'short' })
 
-export function BreakForm({ owner, plans, defaultDate, onDone }: {
-  owner: string; plans: ActivatedPlan[]; defaultDate: string; onDone: () => void
+export function BreakForm({ owner, plans, defaultDate, onDone, onCancel }: {
+  owner: string; plans: ActivatedPlan[]; defaultDate: string; onDone: () => void; onCancel: () => void
 }) {
   const [planId, setPlanId] = useState(plans[0]?.id ?? '')
   const [range, setRange] = useState<BreakRange>({ from: defaultDate, through: defaultDate, action: 'shift' })
@@ -395,6 +376,7 @@ export function BreakForm({ owner, plans, defaultDate, onDone }: {
   })
   const confirm = useCalendarSave(owner, () => confirmCalendarBreak(owner, planId, range, preview!.previewToken), onDone)
   const busy = previewRequest.isPending || confirm.isPending
+  const canConfirm = Boolean(preview?.changes.length)
   function reset() {
     setPreview(null)
     previewRequest.reset()
@@ -405,7 +387,7 @@ export function BreakForm({ owner, plans, defaultDate, onDone }: {
     reset()
   }
   return (
-    <form className="calendar-form" onSubmit={(event) => {
+    <form className="dialog-form" onSubmit={(event) => {
       event.preventDefault()
       if (range.from && range.through >= range.from) {
         setPreview(null)
@@ -419,7 +401,7 @@ export function BreakForm({ owner, plans, defaultDate, onDone }: {
             {plans.map((plan) => <option value={plan.id} key={plan.id}>{plan.name} · {shortDate(plan.startDate)}</option>)}
           </select>
         </label>}
-        <div className="calendar-form__dates">
+        <div className="calendar-break-dates">
           <label>First day off <input type="date" required value={range.from}
             onChange={(event) => change({ from: event.target.value })} /></label>
           <label>Last day off <input type="date" required min={range.from} value={range.through}
@@ -431,10 +413,14 @@ export function BreakForm({ owner, plans, defaultDate, onDone }: {
             <option value="skip">Skip sessions during the break</option>
           </select>
         </label>
-        <button type="submit" className="secondary-button" disabled={!range.from || !range.through || range.through < range.from}>
-          Preview break
-        </button>
       </fieldset>
+      <div className="button-row">
+        {/* Cancel stays beside the last action, which is Confirm break once there is something to confirm. */}
+        {!canConfirm && <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>}
+        <Button type="submit" variant="secondary" disabled={busy || !range.from || !range.through || range.through < range.from}>
+          Preview break
+        </Button>
+      </div>
       <ErrorMessage error={previewRequest.error ?? confirm.error} />
       {preview && (
         <section className="calendar-break-preview" aria-label="Break preview" aria-live="polite">
@@ -458,8 +444,11 @@ export function BreakForm({ owner, plans, defaultDate, onDone }: {
               ))}</ul>
             </>
           )}
-          {preview.changes.length > 0 && <button type="button" className="primary-button" disabled={busy || confirm.isError}
-            onClick={() => confirm.mutate()}>Confirm break</button>}
+          {canConfirm && <div className="button-row">
+            <Button type="button" variant="secondary" onClick={onCancel}>Cancel</Button>
+            <Button type="button" variant="primary" disabled={busy || confirm.isError}
+              onClick={() => confirm.mutate()}>Confirm break</Button>
+          </div>}
         </section>
       )}
     </form>

@@ -2,7 +2,7 @@ import { activityFitUrl } from '../../api/activities'
 import { activitySync } from './activitySync'
 import { useActivitySyncStatus } from './activityQueries'
 import { useSession } from '../account/SessionProvider'
-import { Link } from 'react-router-dom'
+import { Button, ButtonLink } from '../../components/Button'
 
 export function ActivitySyncStatus({
   ownerId,
@@ -30,21 +30,21 @@ export function ActivitySyncStatus({
               : 'Unsynced'}
       </span>}
       {saved ? (
-        <a className="secondary-button" href={activityFitUrl(id)} download>
+        <ButtonLink variant="secondary" href={activityFitUrl(id)} download>
           Download FIT
-        </a>
+        </ButtonLink>
       ) : session?.id !== ownerId || status.needsSignIn ? (
-        <Link className="secondary-button" to="/login">
+        <ButtonLink variant="secondary" to="/login">
           Sign in to sync
-        </Link>
+        </ButtonLink>
       ) : (
-        <button
-          className="secondary-button"
+        <Button
+          variant="secondary"
           disabled={status.state === 'syncing'}
           onClick={() => activitySync.retry()}
         >
           Retry sync
-        </button>
+        </Button>
       )}
       {!saved && status.error && (
         <p className="studio-error" role="alert">

@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, Navigate } from 'react-router-dom'
+import { Navigate } from 'react-router-dom'
 import { accountRequest, postAccount } from '../api/account'
 import { BrandLogo } from '../components/BrandLogo'
 import { passwordConfirmationError } from '../features/account/passwordValidation'
 import { initialSmtpSettings, SmtpFields } from '../features/account/SmtpFields'
+import { Button, ButtonLink } from '../components/Button'
 
 type SetupStatus =
   | { state: 'complete' | 'locked' }
@@ -49,9 +50,9 @@ export function InstanceSetupPage() {
   if (finished) return (
     <SetupCard title="Check your email">
       <p role="status">Your administrator account was created. Confirm your email address before signing in.</p>
-      <nav className="setup-actions setup-confirmation-actions" aria-label="Email confirmation actions">
-        <Link className="secondary-button" to="/resend-confirmation">Resend confirmation email</Link>
-        <Link className="primary-button" to="/login">Go to sign in</Link>
+      <nav className="button-row" aria-label="Email confirmation actions">
+        <ButtonLink variant="secondary" to="/resend-confirmation">Resend confirmation email</ButtonLink>
+        <ButtonLink variant="primary" to="/login">Go to sign in</ButtonLink>
       </nav>
     </SetupCard>
   )
@@ -68,8 +69,8 @@ export function InstanceSetupPage() {
         )}
       </ul>
       <p>For Docker Compose, update the environment file your stack loads and recreate the backend container. Otherwise, restart the backend with the updated environment.</p>
-      <button type="button" className="secondary-button" disabled={setup.isFetching}
-        onClick={() => void setup.refetch()}>Check again</button>
+      <Button type="button" variant="secondary" disabled={setup.isFetching}
+        onClick={() => void setup.refetch()}>Check again</Button>
       {setup.error && <p className="account-error" role="alert">{setup.error.message}</p>}
     </SetupCard>
   )
@@ -85,7 +86,7 @@ export function InstanceSetupPage() {
       {setup.error ? (
         <>
           <p className="account-error" role="alert">{setup.error.message}</p>
-          <button type="button" className="secondary-button" onClick={() => void setup.refetch()}>Try again</button>
+          <Button type="button" variant="secondary" onClick={() => void setup.refetch()}>Try again</Button>
         </>
       ) : <p role="status">Checking instance status…</p>}
     </SetupCard>
@@ -245,7 +246,7 @@ function SetupWizard({ onFinish }: { onFinish: () => void }) {
                 Use an inbox you can access. CoreGrind will suggest this address for the first administrator.
               </p>
               {proof && <p role="status">The SMTP server accepted the test email. Check your inbox and spam folder.</p>}
-              {proof && <button type="button" className="secondary-button" onClick={() => setProof('')}>Test again</button>}
+              {proof && <Button type="button" variant="secondary" onClick={() => setProof('')}>Test again</Button>}
             </>
           )}
           {activeStep.id === 'hub' && (
@@ -310,13 +311,13 @@ function SetupWizard({ onFinish }: { onFinish: () => void }) {
           )}
         </fieldset>
         {error && <p className="account-error" role="alert">{error}</p>}
-        <div className="setup-actions">
-          {step > 0 && <button className="secondary-button" type="button" disabled={pending}
-            onClick={() => goTo(step - 1)}>Back</button>}
-          <button className="primary-button" type="submit"
+        <div className="button-row">
+          {step > 0 && <Button variant="secondary" type="button" disabled={pending}
+            onClick={() => goTo(step - 1)}>Back</Button>}
+          <Button variant="primary" type="submit"
             disabled={pending || (activeStep.id === 'email' && (!configuration?.publicUrl || !emailFormValid))}>
             {pending ? 'Working…' : action}
-          </button>
+          </Button>
         </div>
       </form>
     </SetupCard>

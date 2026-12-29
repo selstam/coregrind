@@ -34,15 +34,8 @@
 .plan-print__toolbar input[type='checkbox'] {
   width: 1.1rem;
   height: 1.1rem;
+  /* The preview has its own light tokens, so the inherited root accent does not apply. */
   accent-color: var(--cg-color-primary);
-}
-.plan-print__toolbar input[type='date'] {
-  min-height: 42px;
-  padding: 0.35rem;
-  border: 1px solid var(--cg-border-strong);
-  border-radius: 0.3rem;
-  color: var(--cg-text-primary);
-  background: var(--cg-surface-raised);
 }
 .plan-print__invalid {
   color: var(--cg-status-error);

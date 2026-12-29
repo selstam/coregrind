@@ -7,6 +7,7 @@ import {
   useNavigate,
   useNavigationType,
 } from 'react-router-dom'
+import { History, Menu, ShieldUser } from 'lucide-react'
 import { fetchApplicationInfo } from '../api/info'
 import { buildInfo } from '../app/buildInfo'
 import { useNavigationStore } from '../stores/navigationStore'
@@ -31,6 +32,8 @@ import {
   defaultSettingsPath,
   isSettingsPath,
 } from '../features/settings/sections'
+import { Button } from '../components/Button'
+import { Icon } from '../components/Icon'
 
 function NavigationContent({
   backendStatus,
@@ -75,9 +78,7 @@ function NavigationContent({
       }}
       onClick={onNavigate}
     >
-      <span className="navigation__icon" aria-hidden="true">
-        {item.icon}
-      </span>
+      <Icon icon={item.icon} />
       {item.label}
       {item.path === '/social' && pendingRequests > 0 && (
         <span aria-hidden="true" className="navigation__badge">
@@ -108,9 +109,7 @@ function NavigationContent({
             aria-label={`Recovery, ${recoveryCount} unfinished ${recoveryCount === 1 ? 'session' : 'sessions'}`}
             onClick={onNavigate}
           >
-            <span className="navigation__icon" aria-hidden="true">
-              ↶
-            </span>
+            <Icon icon={History} className="navigation__recovery-icon" />
             Recovery
             <span className="navigation__badge" aria-hidden="true">
               {recoveryCount}
@@ -141,9 +140,7 @@ function NavigationContent({
               }
               onClick={onNavigate}
             >
-              <span className="navigation__icon" aria-hidden="true">
-                ⚒
-              </span>
+              <Icon icon={ShieldUser} />
               Admin
             </NavLink>
           </nav>
@@ -287,13 +284,14 @@ export function AppLayout() {
         }}
       >
         <div className="sidebar sidebar--mobile">
-          <button
-            className="drawer-close secondary-button"
+          <Button
+            variant="secondary"
+            className="drawer-close"
             onClick={close}
             autoFocus
           >
             Close navigation
-          </button>
+          </Button>
           <NavigationContent
             backendStatus={backendStatus}
             pendingRequests={pendingRequests}
@@ -316,7 +314,7 @@ export function AppLayout() {
             aria-expanded={isOpen}
             aria-controls="mobile-navigation"
           >
-            ☰
+            <Icon icon={Menu} />
             {pendingRequests > 0 && (
               <span aria-hidden="true" className="navigation__badge">{pendingRequests}</span>
             )}

@@ -12,6 +12,11 @@ import {
 } from '../training/TrainingGraphs'
 import './social.css'
 import type { RecentRide } from './contracts'
+import { ButtonLink } from '../../components/Button'
+import { StateMessage } from '../../components/StateMessage'
+import { PageHeader } from '../../components/PageHeader'
+import { ChevronRight } from 'lucide-react'
+import { Icon } from '../../components/Icon'
 
 const recentPath = '/api/v1/social/recent'
 const refreshMilliseconds = 15_000
@@ -103,22 +108,26 @@ export function RecentRides() {
       <h2 id="social-recent-heading" ref={heading} tabIndex={-1}>
         Recent rides
       </h2>
-      {query.isPending && <p role="status">Loading recent rides…</p>}
+      {query.isPending && (
+        <StateMessage kind="loading" inset message="Loading recent rides…" />
+      )}
       {query.isError && (
-        <p role="alert">
-          Couldn’t load recent rides.{' '}
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => void query.refetch()}
-          >
-            Try again
-          </button>
-        </p>
+        <StateMessage
+          kind="error"
+          inset
+          error="Couldn’t load recent rides."
+          onRetry={() => void query.refetch()}
+        />
       )}
       {query.isSuccess &&
         (!query.data?.length ? (
-          <p>No recent rides have been shared with you.</p>
+          <StateMessage
+            kind="empty"
+            inset
+            headingLevel={3}
+            title="No recent rides"
+            message="Rides shared with you appear here."
+          />
         ) : (
           <ul className="social-people social-recent__list">
             {query.data.map((ride) => (
@@ -148,7 +157,7 @@ export function RecentRides() {
                       {rideDateLabel(ride.endedAtUtc, locale, timeZone)}
                     </time>
                   </span>
-                  <span aria-hidden="true">›</span>
+                  <Icon icon={ChevronRight} size="small" />
                 </Link>
               </li>
             ))}
@@ -182,59 +191,64 @@ export function RecentRidePage() {
 
   return (
     <div className="social activity-details">
-      <header className="activity-details__header">
-        <Link
-          to="/social"
-          state={{ focusRecentRide: `${riderId}/${id}` }}
-          className="social-search__back"
-        >
-          <span aria-hidden="true">← </span>Back to Social
-        </Link>
-        <h1 ref={heading} tabIndex={-1}>
-          {ride?.name ?? 'Ride summary'}
-        </h1>
-        {ride && (
-          <>
+      <PageHeader
+        title={ride?.name ?? 'Ride summary'}
+        titleRef={heading}
+        parent={{
+          label: 'Social',
+          to: '/social',
+          state: { focusRecentRide: `${riderId}/${id}` },
+        }}
+        subtitle={
+          ride && (
             <p className="social-recent__rider">
               <RideAvatar ride={ride} />
               <strong>{ride.riderName}</strong>
             </p>
-            <dl className="social-recent__details">
-              <div>
-                <dt>Active time</dt>
-                <dd>{formatDuration(ride.activeSeconds)}</dd>
-              </div>
-              <div>
-                <dt>Finished</dt>
-                <dd>
-                  <time dateTime={ride.endedAtUtc}>
-                    {new Intl.DateTimeFormat(locale, {
-                      dateStyle: 'medium',
-                      timeStyle: 'short',
-                      timeZone,
-                    }).format(new Date(ride.endedAtUtc))}
-                  </time>
-                </dd>
-              </div>
-            </dl>
-          </>
-        )}
-      </header>
-      {query.isPending && <p role="status">Loading ride…</p>}
+          )
+        }
+      />
+      {ride && (
+        <dl className="social-recent__details">
+          <div>
+            <dt>Active time</dt>
+            <dd>{formatDuration(ride.activeSeconds)}</dd>
+          </div>
+          <div>
+            <dt>Finished</dt>
+            <dd>
+              <time dateTime={ride.endedAtUtc}>
+                {new Intl.DateTimeFormat(locale, {
+                  dateStyle: 'medium',
+                  timeStyle: 'short',
+                  timeZone,
+                }).format(new Date(ride.endedAtUtc))}
+              </time>
+            </dd>
+          </div>
+        </dl>
+      )}
+      {query.isPending && (
+        <StateMessage kind="loading" message="Loading ride…" />
+      )}
       {query.isError && (
-        <p role="alert">
-          Couldn’t load this ride.{' '}
-          <button
-            type="button"
-            className="secondary-button"
-            onClick={() => void query.refetch()}
-          >
-            Try again
-          </button>
-        </p>
+        <StateMessage
+          kind="error"
+          error="Couldn’t load this ride."
+          onRetry={() => void query.refetch()}
+        />
       )}
       {query.isSuccess && !ride && (
-        <p role="status">This ride is unavailable.</p>
+        <StateMessage
+          kind="empty"
+          title="This ride is unavailable"
+          message="It was removed, or it is no longer shared with you."
+          action={
+            <ButtonLink variant="secondary" to="/social">
+              Go to Social
+            </ButtonLink>
+          }
+        />
       )}
       {ride && <SharedWorkoutGraph ride={ride} owner={owner} />}
     </div>
@@ -259,19 +273,15 @@ function SharedWorkoutGraph({
     staleTime: Infinity,
     gcTime: 0,
   })
-  if (query.isPending) return <p role="status">Loading workout graph…</p>
+  if (query.isPending)
+    return <StateMessage kind="loading" message="Loading workout graph…" />
   if (query.isError)
     return (
-      <p role="alert">
-        Couldn’t load the workout graph.{' '}
-        <button
-          type="button"
-          className="secondary-button"
-          onClick={() => void query.refetch()}
-        >
-          Try again
-        </button>
-      </p>
+      <StateMessage
+        kind="error"
+        error="Couldn’t load the workout graph."
+        onRetry={() => void query.refetch()}
+      />
     )
   const graph = query.data
   if (
@@ -281,7 +291,13 @@ function SharedWorkoutGraph({
       !graph.heartRate.points.length &&
       !graph.cadence.points.length)
   )
-    return <p role="status">No workout graph is available for this ride.</p>
+    return (
+      <StateMessage
+        kind="empty"
+        title="No workout graph"
+        message="No workout graph is available for this ride."
+      />
+    )
   return (
     <section
       className="training-graphs activity-charts"

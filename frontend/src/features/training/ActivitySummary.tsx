@@ -1,8 +1,7 @@
 import { endsInFreeSpin } from '@coregrind/workout-core'
 import { ReplayWorkout } from './ReplayWorkout'
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
-import { PageBreadcrumb } from '../../components/PageBreadcrumb'
+import { useState, type ReactNode } from 'react'
+import { PageHeader } from '../../components/PageHeader'
 import { exportLocalSession, type LocalSessionRecord } from './storage'
 import { ActivityFtpCard } from './ActivityFtpCard'
 import { ActivityAnalysis } from './ActivityAnalysis'
@@ -13,10 +12,16 @@ import {
   isActivityVisibility,
   type ActivityVisibility,
 } from './activityVisibility'
+import { Button, ButtonLink } from '../../components/Button'
 import './activityDetails.css'
+import { Check, PartyPopper } from 'lucide-react'
+import { Icon } from '../../components/Icon'
+
+export const ridesParent = { label: 'Rides', to: '/rides' }
 
 export function ActivitySummary({
   record,
+  notice: pageNotice,
   storageError = '',
   saving = false,
   onRetry,
@@ -24,8 +29,12 @@ export function ActivitySummary({
   synced = false,
   unavailable = false,
   history,
+  closeAction,
+  closeError,
 }: {
   record: LocalSessionRecord
+  /** Shown below the title, such as the calendar card. */
+  notice?: ReactNode
   storageError?: string
   saving?: boolean
   onRetry?: () => Promise<boolean>
@@ -33,6 +42,10 @@ export function ActivitySummary({
   synced?: boolean
   unavailable?: boolean
   history?: { locale: string; timeZone: string }
+  /** After training only: closes the summary. It also works offline. Shown in the header and at the end. */
+  closeAction?: ReactNode
+  /** Why closing failed. Shown at both buttons, because the page is too long to see them at the same time. */
+  closeError?: string
 }) {
   const { locale, timeZone } = history ?? {}
   const started = record.snapshot.startedAtUtc
@@ -106,83 +119,87 @@ export function ActivitySummary({
   }
   return (
     <article className="workout-studio activity-details">
-      <header
-        className={
+      <PageHeader
+        title={record.name}
+        parent={ridesParent}
+        overline={
           history
-            ? 'activity-details__header'
-            : 'activity-details__header activity-details__header--completed'
-        }
-      >
-        {history ? (
-          <PageBreadcrumb
-            current={record.name}
-            parent={{ label: 'Rides', to: '/rides' }}
-          />
-        ) : (
-          <p>
-            {record.snapshot.workout === null
+            ? undefined
+            : record.snapshot.workout === null
               ? 'Free ride completed'
               : endsInFreeSpin(record.snapshot)
                 ? 'Ramp test saved'
                 : record.snapshot.status === 'completed'
                   ? 'Workout completed'
-                  : 'Workout ended early'}
-          </p>
-        )}
-        <div className="activity-details__title-row">
-          <div className="activity-details__title">
-            <h1>{record.name}</h1>
+                  : 'Workout ended early'
+        }
+        subtitle={
+          <>
             {(record.cheerCount ?? 0) > 0 && (
               <p>
-                <span aria-hidden="true">👏</span>{' '}
+                <Icon icon={PartyPopper} size="small" />{' '}
                 {new Intl.NumberFormat(locale).format(record.cheerCount!)}{' '}
                 {record.cheerCount === 1 ? 'cheer' : 'cheers'}
               </p>
             )}
             {started && (
-              <time dateTime={started}>
-                {new Intl.DateTimeFormat(locale, {
-                  dateStyle: 'medium',
-                  timeZone,
-                }).format(new Date(started))}
-                {' · '}
-                {new Intl.DateTimeFormat(locale, {
-                  timeStyle: 'medium',
-                  timeZone,
-                }).format(new Date(started))}
-              </time>
+              <p>
+                <time dateTime={started}>
+                  {new Intl.DateTimeFormat(locale, {
+                    dateStyle: 'medium',
+                    timeZone,
+                  }).format(new Date(started))}
+                  {' · '}
+                  {new Intl.DateTimeFormat(locale, {
+                    timeStyle: 'medium',
+                    timeZone,
+                  }).format(new Date(started))}
+                </time>
+              </p>
             )}
-          </div>
-          <div className="studio-actions activity-details__actions">
+          </>
+        }
+        actions={
+          <>
             {history && <ReplayWorkout snapshot={record.snapshot} />}
             {synced && !storageError && (
-              <a className="secondary-button" href={activityFitUrl(record.id)} download>
+              <ButtonLink variant="secondary" href={activityFitUrl(record.id)} download>
                 Download FIT
-              </a>
+              </ButtonLink>
             )}
-            <Link className="secondary-button" to="/rides">
-              Back to rides
-            </Link>
-          </div>
-        </div>
-      </header>
+            {!history && (
+              <ButtonLink variant="secondary" to="/rides">
+                Back to rides
+              </ButtonLink>
+            )}
+            {closeAction}
+          </>
+        }
+      />
+      {closeError && (
+        <p className="studio-error" role="alert">
+          {closeError}
+        </p>
+      )}
+      {pageNotice}
       {storageError ? (
         <div className="studio-error" role="alert">
           <p>{storageError}</p>
-          <button
+          <Button
+            variant="secondary"
             onClick={() => {
               void onRetry?.()
             }}
           >
             Retry local save
-          </button>
+          </Button>
         </div>
       ) : null}
       {!storageError && (
         <div className="activity-details__sync-bar">
           <div className="activity-details__sync-status" role="status">
             <span className={`activity-details__sync-icon${saving || !synced ? ' activity-details__sync-icon--pending' : ''}`} aria-hidden="true">
-              {saving || !synced ? '' : '✓'}
+              {saving || !synced ? null : <Icon icon={Check} />}
             </span>
             <div>
               <strong>{saving ? 'Saving to CoreGrind' : synced ? 'Saved to CoreGrind' : 'Waiting for sync'}</strong>
@@ -252,10 +269,16 @@ export function ActivitySummary({
             </select>
           </label>
         )}
-        <div className="studio-actions">
+        <div className="button-row">
+          <Button
+            variant="secondary"
+            onClick={() => exportLocalSession(record)}
+          >
+            Export recording JSON
+          </Button>
           {changedElsewhere && (
-            <button
-              className="secondary-button"
+            <Button
+              variant="secondary"
               onClick={() => {
                 setName(record.name)
                 setNotes(record.notes)
@@ -270,23 +293,17 @@ export function ActivitySummary({
               }}
             >
               Reload saved details
-            </button>
+            </Button>
           )}
-          <button
-            className="primary-button"
+          <Button
+            variant="primary"
             disabled={busy || saving || !!storageError || unavailable}
             onClick={() => {
               void save()
             }}
           >
             Save details
-          </button>
-          <button
-            className="secondary-button"
-            onClick={() => exportLocalSession(record)}
-          >
-            Export recording JSON
-          </button>
+          </Button>
         </div>
         {error && (
           <p className="studio-error" role="alert">
@@ -295,6 +312,9 @@ export function ActivitySummary({
         )}
         {notice && <p role="status">{notice}</p>}
       </section>
+      {/* The message below the header is the one that is announced. */}
+      {closeError && <p className="studio-error">{closeError}</p>}
+      {closeAction}
     </article>
   )
 }
