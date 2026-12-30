@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using System.Text.Json;
+using CoreGrind.Api.Fitness;
 using CoreGrind.Core.Activities;
 using CoreGrind.Core.Plans;
 using CoreGrind.Infrastructure.Accounts;
@@ -175,6 +176,7 @@ internal static class TrainingCalendarEndpoints
         if (weekStart.DayOfWeek != DayOfWeek.Monday || weekStart.DayNumber > DateOnly.MaxValue.DayNumber - 6)
             return CalendarSecurity.Invalid("Choose a Monday to view a calendar week.");
         var owner = CalendarSecurity.Owner(context);
+        await ActivityFitness.EnsureMetrics(db, owner, cancellation);
         var through = weekStart.AddDays(6);
         var today = await TrainingPlanLifecycle.RiderToday(db, owner, time, cancellation);
         var entries = await ForOwner(db, owner).AsNoTracking()
@@ -189,14 +191,14 @@ internal static class TrainingCalendarEndpoints
         var savedActivities = await db.Activities.AsNoTracking().Where(activity => activity.UserId == owner &&
                 activity.LocalStartDate >= weekStart && activity.LocalStartDate <= through)
             .Select(activity => new { activity.Id, activity.Name, activity.Origin, activity.StartedAtUtc,
-                LocalStartDate = activity.LocalStartDate!.Value, activity.ActiveSeconds, activity.RecordingJson })
+                LocalStartDate = activity.LocalStartDate!.Value, activity.ActiveSeconds, activity.TrainingStressScore })
             .ToListAsync(cancellation);
         var linkedEntries = savedActivities.Count == 0 ? [] : await ForOwner(db, owner).AsNoTracking()
             .Where(entry => entry.ActivityId != null && savedActivities.Select(activity => activity.Id).Contains(entry.ActivityId.Value))
             .ToListAsync(cancellation);
         var actuals = savedActivities.Join(linkedEntries, activity => activity.Id, entry => entry.ActivityId,
                 (activity, entry) => new WeekActual(entry, activity.ActiveSeconds,
-                    ActivityTrainingLoad.TrainingStressScore(ActivityRules.Read(activity.RecordingJson))))
+                    activity.TrainingStressScore))
             .ToArray();
         // Rides without a calendar entry (free rides, other workouts, FIT imports) still belong on the day they started.
         var linkedIds = linkedEntries.Select(entry => entry.ActivityId!.Value).ToHashSet();
@@ -204,7 +206,7 @@ internal static class TrainingCalendarEndpoints
             .OrderBy(activity => activity.StartedAtUtc).ThenBy(activity => activity.Id)
             .Select(activity => new CalendarRideView(activity.Id, activity.LocalStartDate, activity.StartedAtUtc,
                 activity.Name, activity.Origin, activity.ActiveSeconds,
-                ActivityTrainingLoad.TrainingStressScore(ActivityRules.Read(activity.RecordingJson))))
+                activity.TrainingStressScore))
             .ToArray();
         var summaryEntries = entries.Concat(originalEntries).Concat(linkedEntries).DistinctBy(entry => entry.Id).ToArray();
         var selected = entries.Select(CalendarWorkouts.Selected).ToArray();

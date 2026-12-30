@@ -10,6 +10,8 @@ using Npgsql;
 namespace CoreGrind.Api.Activities;
 
 internal sealed record ImportOverlap(Guid Id, string Name, DateTimeOffset StartedAtUtc, DateTimeOffset EndedAtUtc);
+internal sealed record ImportedActivity(Guid Id, long Revision, string Name, DateTimeOffset StartedAtUtc,
+    DateTimeOffset EndedAtUtc, double ActiveSeconds, double? TrainingStressScore);
 
 public static partial class ActivityEndpoints
 {
@@ -93,14 +95,17 @@ public static partial class ActivityEndpoints
         }
         db.Entry(entry).State = EntityState.Detached;
         await ActivityCalendarLink.Resolve(id, user, record.Snapshot, db, ct);
-        return Imported(entry, duplicate: false);
+        return Imported(new ImportedActivity(entry.Id, entry.Revision, entry.Name, entry.StartedAtUtc,
+            entry.EndedAtUtc, entry.ActiveSeconds, entry.TrainingStressScore), duplicate: false);
     }
 
-    private static Task<ActivityEntry?> ExistingImport(AccountDbContext db, string user, string hash, CancellationToken ct) =>
+    private static Task<ImportedActivity?> ExistingImport(AccountDbContext db, string user, string hash, CancellationToken ct) =>
         db.Activities.AsNoTracking()
-            .SingleOrDefaultAsync(a => a.UserId == user && a.Origin == ActivityOrigins.FitImport && a.UploadHash == hash, ct);
+            .Where(a => a.UserId == user && a.Origin == ActivityOrigins.FitImport && a.UploadHash == hash)
+            .Select(a => new ImportedActivity(a.Id, a.Revision, a.Name, a.StartedAtUtc, a.EndedAtUtc,
+                a.ActiveSeconds, a.TrainingStressScore)).SingleOrDefaultAsync(ct);
 
-    private static IResult Imported(ActivityEntry entry, bool duplicate) => Results.Ok(new
+    private static IResult Imported(ImportedActivity entry, bool duplicate) => Results.Ok(new
     {
         entry.Id, entry.Revision, entry.Name, entry.StartedAtUtc, entry.EndedAtUtc, entry.ActiveSeconds,
         entry.TrainingStressScore, duplicate,

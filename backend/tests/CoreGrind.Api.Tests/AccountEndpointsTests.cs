@@ -1,4 +1,5 @@
 using System.Net;
+using System.Data.Common;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Security.Cryptography.X509Certificates;
@@ -37,6 +38,82 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
     private const string Password = "A long test passphrase 42";
     private const string NewPassword = "A different test passphrase 73";
     private static string NewEmail() => $"{Guid.NewGuid():N}@example.invalid";
+
+    [Fact]
+    public async Task Profile_save_rejects_a_different_owner_even_when_revisions_match()
+    {
+        using var factory = database.CreateFactory();
+        using var riderA = factory.CreateClient();
+        using var riderB = factory.CreateClient();
+        using var registrationA = await Post(riderA, "register", new Credentials(NewEmail(), Password));
+        using var registrationB = await Post(riderB, "register", new Credentials(NewEmail(), Password));
+        var ownerA = (await registrationA.Content.ReadFromJsonAsync<SessionResponse>())!.Id;
+        var ownerB = (await registrationB.Content.ReadFromJsonAsync<SessionResponse>())!.Id;
+        var valuesA = new ProfileValues
+        {
+            FirstName = "Rider A", LastName = "Original", CountryCode = "SE", WeightKg = 70,
+            FtpWatts = 200, FtpStatus = "known",
+        };
+        var valuesB = valuesA with { FirstName = "Rider B", LastName = "Saved", WeightKg = 80, FtpWatts = 240 };
+        using var savedA = await Post(riderA, "profile", new SaveProfileRequest(0, true, valuesA));
+        using var savedB = await Post(riderB, "profile", new SaveProfileRequest(0, true, valuesB));
+        Assert.Equal(HttpStatusCode.OK, savedA.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, savedB.StatusCode);
+        var beforeB = await riderB.GetFromJsonAsync<ProfileResponse>("/api/v1/account/profile");
+        var beforeA = await riderA.GetFromJsonAsync<ProfileResponse>("/api/v1/account/profile");
+        Assert.Equal(1, beforeA!.Revision);
+        Assert.Equal(1, beforeB!.Revision);
+
+        var csrf = await riderB.GetFromJsonAsync<JsonElement>("/api/v1/account/csrf");
+        using var request = new HttpRequestMessage(HttpMethod.Post, "/api/v1/account/profile")
+        {
+            Content = JsonContent.Create(new SaveProfileRequest(1, false,
+                valuesA with { FirstName = "Overwritten", WeightKg = 55, FtpWatts = 300 })),
+        };
+        request.Headers.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
+        request.Headers.Add("X-CoreGrind-Owner", ownerA);
+        using var rejected = await riderB.SendAsync(request);
+        Assert.Equal(HttpStatusCode.Conflict, rejected.StatusCode);
+
+        var afterB = await riderB.GetFromJsonAsync<ProfileResponse>("/api/v1/account/profile");
+        var afterA = await riderA.GetFromJsonAsync<ProfileResponse>("/api/v1/account/profile");
+        Assert.Equal(beforeB, afterB);
+        Assert.Equal(beforeA, afterA);
+        using var scope = factory.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AccountDbContext>();
+        Assert.Equal(1, await db.MeasurementChanges.CountAsync(change => change.UserId == ownerB));
+        Assert.Equal(1, await db.MeasurementChanges.CountAsync(change => change.UserId == ownerA));
+        Assert.NotEqual(ownerA, ownerB);
+    }
+
+    [Fact]
+    public async Task Profile_save_requires_owner_header_for_first_and_later_saves()
+    {
+        using var factory = database.CreateFactory();
+        using var rider = factory.CreateClient();
+        using var registration = await Post(rider, "register", new Credentials(NewEmail(), Password));
+        var owner = (await registration.Content.ReadFromJsonAsync<SessionResponse>())!.Id;
+        var values = new ProfileValues
+        {
+            FirstName = "Test", LastName = "Rider", CountryCode = "SE", FtpWatts = 200, FtpStatus = "known",
+        };
+        await SetCsrf(rider);
+        using var missingFirstSave = await rider.PostAsJsonAsync("/api/v1/account/profile",
+            new SaveProfileRequest(0, true, values));
+        Assert.Equal(HttpStatusCode.Conflict, missingFirstSave.StatusCode);
+        using (var scope = factory.Services.CreateScope())
+            Assert.False(await scope.ServiceProvider.GetRequiredService<AccountDbContext>().RiderProfiles
+                .AnyAsync(profile => profile.UserId == owner));
+
+        using var firstSave = await Post(rider, "profile", new SaveProfileRequest(0, true, values));
+        Assert.Equal(HttpStatusCode.OK, firstSave.StatusCode);
+        using var missingLaterSave = await rider.PostAsJsonAsync("/api/v1/account/profile",
+            new SaveProfileRequest(1, false, values with { DisplayName = "New name" }));
+        Assert.Equal(HttpStatusCode.Conflict, missingLaterSave.StatusCode);
+        var loaded = await rider.GetFromJsonAsync<ProfileResponse>("/api/v1/account/profile");
+        Assert.Equal(1, loaded!.Revision);
+        Assert.NotEqual("New name", loaded.Values.DisplayName);
+    }
 
     [Fact]
     public async Task Welcome_email_is_queued_only_after_first_completed_profile_save()
@@ -981,6 +1058,39 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
     }
 
     [Fact]
+    public async Task Repeated_activity_sync_checks_fit_length_without_selecting_recording_or_file()
+    {
+        var sql = new ActivitySelectCapture();
+        using var root = database.CreateFactory();
+        using var factory = root.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddDbContext<AccountDbContext>(options => options.AddInterceptors(sql))));
+        using var rider = factory.CreateClient();
+        using var registration = await Post(rider, "register", new Credentials(NewEmail(), Password));
+        registration.EnsureSuccessStatusCode();
+        var owner = (await registration.Content.ReadFromJsonAsync<SessionResponse>())!.Id;
+        rider.DefaultRequestHeaders.Add("X-CoreGrind-Owner", owner);
+        await SetCsrf(rider);
+
+        var fixture = ActivityFitTests.Recording(true);
+        var recording = fixture with { OwnerId = owner, Snapshot = fixture.Snapshot with { OwnerId = owner } };
+        var body = JsonSerializer.Deserialize<JsonElement>(ActivityRules.Write(recording));
+        using (var first = await rider.PostAsJsonAsync($"/api/v1/activities/{recording.Id}/sync", body))
+            Assert.Equal(HttpStatusCode.OK, first.StatusCode);
+
+        sql.Clear();
+        using var retry = await rider.PostAsJsonAsync($"/api/v1/activities/{recording.Id}/sync", body);
+        Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
+        var activitySelects = sql.Commands.Where(command => command.Contains("length(", StringComparison.OrdinalIgnoreCase)).ToArray();
+        Assert.NotEmpty(activitySelects);
+        Assert.All(activitySelects, command =>
+        {
+            Assert.DoesNotContain("recording", command, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("fit_file", command.Replace("length(a.fit_file)", "", StringComparison.OrdinalIgnoreCase),
+                StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    [Fact]
     public async Task Connection_diagnostics_migration_preserves_existing_rows_without_links()
     {
         await using var legacyDb = new PostgreSqlBuilder("postgres:17-alpine").Build();
@@ -1245,6 +1355,9 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
         using var anonymous = factory.CreateClient();
         using var registration = await Post(owner, "register", new Credentials(NewEmail(), Password));
         using var otherRegistration = await Post(other, "register", new Credentials(NewEmail(), Password));
+        var ownerId = (await registration.Content.ReadFromJsonAsync<SessionResponse>())!.Id;
+        var otherId = (await otherRegistration.Content.ReadFromJsonAsync<SessionResponse>())!.Id;
+        owner.DefaultRequestHeaders.Add("X-CoreGrind-Owner", ownerId);
         using var unauthorized = await anonymous.GetAsync(endpoint);
         Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
 
@@ -1276,6 +1389,13 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, uploaded.StatusCode);
         var url = (await uploaded.Content.ReadFromJsonAsync<AvatarMetadata>())!.AvatarUrl!;
         Assert.Equal(url, (await owner.GetFromJsonAsync<AvatarMetadata>(endpoint))!.AvatarUrl);
+        owner.DefaultRequestHeaders.Remove("X-CoreGrind-Owner");
+        using (var missingUpload = await Upload(cropBytes))
+            Assert.Equal(HttpStatusCode.Conflict, missingUpload.StatusCode);
+        using (var missingRemoval = await owner.DeleteAsync(endpoint))
+            Assert.Equal(HttpStatusCode.Conflict, missingRemoval.StatusCode);
+        Assert.Equal(url, (await owner.GetFromJsonAsync<AvatarMetadata>(endpoint))!.AvatarUrl);
+        owner.DefaultRequestHeaders.Add("X-CoreGrind-Owner", ownerId);
         using var image = await owner.GetAsync(url);
         Assert.Equal(HttpStatusCode.OK, image.StatusCode);
         Assert.Equal("image/png", image.Content.Headers.ContentType?.MediaType);
@@ -1297,8 +1417,8 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, preferences.StatusCode);
         Assert.Equal(replacementUrl, (await owner.GetFromJsonAsync<AvatarMetadata>(endpoint))!.AvatarUrl);
 
-        owner.DefaultRequestHeaders.Add("X-CoreGrind-Owner",
-            (await otherRegistration.Content.ReadFromJsonAsync<SessionResponse>())!.Id);
+        owner.DefaultRequestHeaders.Remove("X-CoreGrind-Owner");
+        owner.DefaultRequestHeaders.Add("X-CoreGrind-Owner", otherId);
         using var staleUpload = await Upload(cropBytes);
         Assert.Equal(HttpStatusCode.Conflict, staleUpload.StatusCode);
         using var staleRemoval = await owner.DeleteAsync(endpoint);
@@ -1306,8 +1426,7 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
         Assert.Equal(replacementUrl, (await owner.GetFromJsonAsync<AvatarMetadata>(endpoint))!.AvatarUrl);
 
         owner.DefaultRequestHeaders.Remove("X-CoreGrind-Owner");
-        owner.DefaultRequestHeaders.Add("X-CoreGrind-Owner",
-            (await registration.Content.ReadFromJsonAsync<SessionResponse>())!.Id);
+        owner.DefaultRequestHeaders.Add("X-CoreGrind-Owner", ownerId);
         using var removed = await owner.DeleteAsync(endpoint);
         Assert.Equal(HttpStatusCode.OK, removed.StatusCode);
         using var missingImage = await owner.GetAsync(replacementUrl);
@@ -1610,7 +1729,11 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
     [InlineData("virtual")]
     public async Task Official_FTP_templates_are_seeded_read_only_and_score_owned_copies_once(string sourceKind)
     {
-        using var factory = database.CreateFactory();
+        var sql = new ActivitySelectCapture();
+        var revisionBump = new ActivityRevisionBump();
+        using var root = database.CreateFactory();
+        using var factory = root.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddDbContext<AccountDbContext>(options => options.AddInterceptors(sql, revisionBump))));
         using var rider = factory.CreateClient();
         using var registration = await Post(rider, "register", new Credentials(NewEmail(), Password));
         registration.EnsureSuccessStatusCode();
@@ -1696,11 +1819,34 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
         Assert.Equal(sourceKind, offer.GetProperty("assessment").GetProperty("effort").GetProperty("sourceKind").GetString());
         using var stale = await rider.PostAsJsonAsync(activity + "/ftp", new { action = "accept", currentFtpWatts = 248 });
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+        revisionBump.Arm(owner, id);
+        using (var raced = await rider.PostAsJsonAsync(activity + "/ftp", new { action = "accept", currentFtpWatts = 250 }))
+            Assert.Equal(HttpStatusCode.Conflict, raced.StatusCode);
+        using (var afterRaceScope = factory.Services.CreateScope())
+        {
+            var afterRaceDb = afterRaceScope.ServiceProvider.GetRequiredService<AccountDbContext>();
+            Assert.Equal(250, await afterRaceDb.RiderProfiles.Where(profile => profile.UserId == owner)
+                .Select(profile => profile.Values.FtpWatts).SingleAsync());
+            Assert.Empty(await afterRaceDb.MeasurementChanges.Where(change => change.UserId == owner && change.FtpActivityId == id)
+                .ToListAsync());
+        }
+        await using var beforeScope = factory.Services.CreateAsyncScope();
+        var beforeDb = beforeScope.ServiceProvider.GetRequiredService<AccountDbContext>();
+        var before = await beforeDb.Activities.AsNoTracking().Where(entry => entry.UserId == owner && entry.Id == id)
+            .Select(entry => new { entry.RecordingJson, entry.FitFile }).SingleAsync();
+        sql.Clear();
         for (var attempt = 0; attempt < 2; attempt++)
         {
             using var accept = await rider.PostAsJsonAsync(activity + "/ftp", new { action = "accept", currentFtpWatts = 250 });
             accept.EnsureSuccessStatusCode();
         }
+        var updateSelects = sql.Commands;
+        Assert.NotEmpty(updateSelects);
+        Assert.All(updateSelects, command =>
+        {
+            Assert.DoesNotContain("recording", command, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("fit_file", command, StringComparison.OrdinalIgnoreCase);
+        });
         using var scope = factory.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AccountDbContext>();
         var history = await db.MeasurementChanges.SingleAsync(change => change.UserId == owner && change.FtpActivityId == id);
@@ -1708,7 +1854,10 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
         Assert.Equal(255, history.FtpWatts);
         Assert.Equal("known", history.FtpStatus);
         Assert.Equal("ftp-20-minute", history.FtpMethod);
-        Assert.Equal(250, ActivityRules.Read((await db.Activities.SingleAsync(entry => entry.Id == id && entry.UserId == owner)).RecordingJson).Snapshot.FtpWatts);
+        var after = await db.Activities.AsNoTracking().SingleAsync(entry => entry.Id == id && entry.UserId == owner);
+        Assert.Equal(250, ActivityRules.Read(after.RecordingJson).Snapshot.FtpWatts);
+        Assert.Equal(before.RecordingJson, after.RecordingJson);
+        Assert.Equal(before.FitFile, after.FitFile);
     }
 
     [Fact]
@@ -2389,6 +2538,52 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
         }
     }
 
+    private sealed class ActivitySelectCapture : DbCommandInterceptor
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string> commands = new();
+        public string[] Commands => commands.ToArray();
+        public void Clear() { while (commands.TryDequeue(out _)) { } }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.TrimStart().StartsWith("SELECT", StringComparison.OrdinalIgnoreCase))
+                commands.Enqueue(command.CommandText);
+            return ValueTask.FromResult(result);
+        }
+    }
+
+    private sealed class ActivityRevisionBump : SaveChangesInterceptor
+    {
+        private string? owner;
+        private Guid activityId;
+        private int armed;
+
+        public void Arm(string userId, Guid id)
+        {
+            owner = userId;
+            activityId = id;
+            Interlocked.Exchange(ref armed, 1);
+        }
+
+        public override async ValueTask<InterceptionResult<int>> SavingChangesAsync(DbContextEventData eventData,
+            InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            if (Interlocked.Exchange(ref armed, 0) == 1)
+            {
+                await using var connection = new NpgsqlConnection(eventData.Context!.Database.GetConnectionString());
+                await connection.OpenAsync(cancellationToken);
+                await using var command = connection.CreateCommand();
+                command.CommandText = "UPDATE activities SET revision = revision + 1 WHERE user_id = @owner AND id = @id";
+                command.Parameters.AddWithValue("owner", owner!);
+                command.Parameters.AddWithValue("id", activityId);
+                Assert.Equal(1, await command.ExecuteNonQueryAsync(cancellationToken));
+            }
+            return result;
+        }
+    }
+
     [Fact]
     public async Task Missing_configuration_leaves_public_endpoints_available()
     {
@@ -2694,7 +2889,16 @@ public sealed class AccountEndpointsTests(AccountDatabase database) : IClassFixt
         await SetCsrf(client);
         if (path == "register" && data is Credentials credentials)
             data = new RegistrationRequest(credentials.Email, credentials.Password, credentials.Password);
-        var response = await client.PostAsJsonAsync($"/api/v1/account/{path}", data);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"/api/v1/account/{path}")
+        {
+            Content = JsonContent.Create(data),
+        };
+        if (path == "profile" && !client.DefaultRequestHeaders.Contains("X-CoreGrind-Owner"))
+        {
+            var session = await client.GetFromJsonAsync<SessionResponse>("/api/v1/account/session");
+            request.Headers.Add("X-CoreGrind-Owner", session!.Id);
+        }
+        var response = await client.SendAsync(request);
         return await TestConfirmationMail.CompleteRegistrationAsync(client, path, data, response);
     }
 

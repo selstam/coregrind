@@ -81,7 +81,8 @@ public static partial class ActivityEndpoints
     {
         if (request.Action is not ("confirm" or "dismiss" or "accept")) return Results.BadRequest();
         var owner = Owner(context);
-        var activity = await db.Activities.SingleOrDefaultAsync(a => a.Id == id && a.UserId == owner, ct);
+        var activity = await db.Activities.AsNoTracking().Where(a => a.Id == id && a.UserId == owner)
+            .Select(a => new { a.Revision, a.FtpAssessmentJson }).SingleOrDefaultAsync(ct);
         if (activity is null) return Results.NotFound();
         var assessment = ReadFtp(activity.FtpAssessmentJson);
         var profile = await db.RiderProfiles.SingleOrDefaultAsync(p => p.UserId == owner && p.CompletedAtUtc != null, ct);
@@ -113,8 +114,14 @@ public static partial class ActivityEndpoints
         {
             State = request.Action switch { "confirm" => "offered", "dismiss" => "dismissed", _ => "accepted" }
         };
-        activity.FtpAssessmentJson = JsonSerializer.Serialize(assessment, FtpJson);
-        activity.Revision++;
+        var updatedAssessment = JsonSerializer.Serialize(assessment, FtpJson);
+        var changedActivity = new ActivityEntry { Id = id, UserId = owner, Revision = activity.Revision + 1,
+            FtpAssessmentJson = updatedAssessment };
+        db.Attach(changedActivity);
+        db.Entry(changedActivity).Property(entry => entry.FtpAssessmentJson).IsModified = true;
+        var revisionProperty = db.Entry(changedActivity).Property(entry => entry.Revision);
+        revisionProperty.OriginalValue = activity.Revision;
+        revisionProperty.IsModified = true;
         try { await db.SaveChangesAsync(ct); }
         catch (DbUpdateConcurrencyException)
         {

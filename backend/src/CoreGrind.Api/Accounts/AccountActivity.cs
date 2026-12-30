@@ -79,6 +79,14 @@ internal sealed class AccountActivityRetention(
             {
                 logger.LogWarning("Account activity retention could not apply its policy. It will retry.");
             }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Account activity retention failed. It will retry.");
+            }
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 

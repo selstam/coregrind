@@ -1,6 +1,19 @@
 # Changelog
 
-## Unreleased
+## 0.1.0-alpha.8 — Orange Spark
+
+Released: 2026-12-30
+
+### Improvements
+
+- `fe09659` A tab that was left open while CoreGrind was updated shows that a new version is available, with a Reload button. The message waits until an unfinished ride has ended.
+- `3846437` Ride sync retries, repeat FIT imports, FTP assessment updates and routine calendar linking avoid loading full ride recordings or FIT files from the database when they only need ride details.
+
+### Bug fixes
+
+- `5ef91fc` A stale tab can no longer save profile changes or upload or remove a profile photo after you switch to a different account.
+- `bf68ad5` The Calendar week uses the same saved training stress score (TSS) as the ride list, including for FIT imports. If a recording can’t be read, the week still loads and its TSS is shown as unavailable.
+- `31e5921` Hub plan sync and account activity cleanup retry after unexpected errors. A canceled Hub metrics run can also retry without stopping the server.
 
 ## 0.1.0-alpha.7 — Orange Spark
 

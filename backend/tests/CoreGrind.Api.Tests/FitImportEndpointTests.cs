@@ -6,7 +6,10 @@ using CoreGrind.Api.Fitness;
 using CoreGrind.Core.Fitness;
 using CoreGrind.Infrastructure.Accounts;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Mvc.Testing;
+using System.Data.Common;
 
 namespace CoreGrind.Api.Tests;
 
@@ -28,6 +31,21 @@ public sealed class FitImportEndpointTests(AccountDatabase database) : IClassFix
         Assert.Equal(HttpStatusCode.OK, first.Status);
         var id = first.Body.GetProperty("id").GetString();
         Assert.False(first.Body.GetProperty("duplicate").GetBoolean());
+
+        var listedBeforeOtherImport = await rider.GetFromJsonAsync<JsonElement>("/api/v1/activities");
+        var listedRide = listedBeforeOtherImport.GetProperty("items").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == Guid.Parse(id!));
+        var weekStart = DateOnly.FromDateTime(start.UtcDateTime);
+        weekStart = weekStart.AddDays(-((int)weekStart.DayOfWeek + 6) % 7);
+        var calendarWeek = await rider.GetFromJsonAsync<JsonElement>(
+            $"/api/v1/training-calendar?weekStart={weekStart:yyyy-MM-dd}");
+        var calendarRide = calendarWeek.GetProperty("rides").EnumerateArray()
+            .Single(item => item.GetProperty("id").GetGuid() == Guid.Parse(id!));
+        Assert.Equal(listedRide.GetProperty("trainingStressScore").ValueKind,
+            calendarRide.GetProperty("tss").ValueKind);
+        if (listedRide.GetProperty("trainingStressScore").ValueKind == JsonValueKind.Number)
+            Assert.Equal(listedRide.GetProperty("trainingStressScore").GetDouble(),
+                calendarRide.GetProperty("tss").GetDouble());
 
         var again = await Import(rider, file);
         Assert.Equal(HttpStatusCode.OK, again.Status);
@@ -84,6 +102,50 @@ public sealed class FitImportEndpointTests(AccountDatabase database) : IClassFix
         Assert.Equal(ActivityFitnessMetrics.CurrentVersion, ride.MetricsVersion);
         Assert.Equal(230, ActivityFitnessMetrics.ReadCurve(ride.PowerCurveJson)
             .Single(point => point.DurationSeconds == 60).AverageWatts, 6);
+    }
+
+    [Fact]
+    public async Task Duplicate_import_projects_only_the_response_fields()
+    {
+        var capture = new ActivitySelectCapture();
+        using var root = database.CreateFactory();
+        using var factory = root.WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddDbContext<AccountDbContext>(options => options.AddInterceptors(capture))));
+        using var rider = factory.CreateClient();
+        await Register(rider);
+        var file = FitFiles.Ride(DateTimeOffset.UtcNow.AddDays(-3), 600, _ => 220);
+        Assert.Equal(HttpStatusCode.OK, (await Import(rider, file)).Status);
+
+        capture.Clear();
+        var duplicate = await Import(rider, file);
+        Assert.Equal(HttpStatusCode.OK, duplicate.Status);
+        Assert.True(duplicate.Body.GetProperty("duplicate").GetBoolean());
+
+        var activitySelects = capture.Commands.Where(command =>
+            command.Contains("FROM \"activities\"", StringComparison.OrdinalIgnoreCase) ||
+            command.Contains("FROM activities", StringComparison.OrdinalIgnoreCase)).ToArray();
+        Assert.NotEmpty(activitySelects);
+        Assert.All(activitySelects, command =>
+        {
+            Assert.DoesNotContain("recording", command, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain("fit_file", command, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    private sealed class ActivitySelectCapture : DbCommandInterceptor
+    {
+        private readonly System.Collections.Concurrent.ConcurrentQueue<string> commands = new();
+        public string[] Commands => commands.ToArray();
+        public void Clear() { while (commands.TryDequeue(out _)) { } }
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            if (command.CommandText.TrimStart().StartsWith("SELECT", StringComparison.OrdinalIgnoreCase))
+                commands.Enqueue(command.CommandText);
+            return ValueTask.FromResult(result);
+        }
     }
 
     private static async Task<(HttpStatusCode Status, JsonElement Body)> Import(HttpClient client, byte[] file,

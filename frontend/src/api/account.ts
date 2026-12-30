@@ -66,12 +66,14 @@ export async function fetchAccountOptions(): Promise<{
 export async function postAccount(
   path: string,
   data?: unknown,
+  options?: { owner: string; signal?: AbortSignal },
 ): Promise<Response> {
   return mutateAccount(
     path,
     'POST',
     JSON.stringify(data ?? {}),
     'application/json',
+    options,
   )
 }
 

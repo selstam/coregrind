@@ -18,8 +18,7 @@ internal static class AvatarEndpoints
         {
             var http = context.HttpContext;
             if ((HttpMethods.IsPost(http.Request.Method) || HttpMethods.IsDelete(http.Request.Method))
-                && http.Request.Headers.TryGetValue("X-CoreGrind-Owner", out var owner)
-                && owner != Owner(http))
+                && http.Request.Headers["X-CoreGrind-Owner"] != Owner(http))
                 return Results.Problem(statusCode: 409, title: "The account changed. Reopen your profile photo settings.");
             return await next(context);
         });

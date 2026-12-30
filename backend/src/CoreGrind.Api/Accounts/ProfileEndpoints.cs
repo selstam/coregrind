@@ -36,9 +36,10 @@ public static class ProfileEndpoints
         AccountDbContext db, LiveRideStore rides, IHubContext<LiveRideHub> hub,
         WelcomeMailer welcomeMailer, ILogger<RiderProfile> logger, CancellationToken cancellation)
     {
+        var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
+        if (context.Request.Headers["X-CoreGrind-Owner"] != userId) return Conflict();
         if (request.Values is null || request.ExpectedRevision < 0)
             return Results.Problem(statusCode: 400, title: "Invalid profile.");
-        var userId = context.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
         var profile = await db.RiderProfiles.SingleOrDefaultAsync(p => p.UserId == userId, cancellation);
         if ((profile?.Revision ?? 0) != request.ExpectedRevision) return Conflict();
         var error = ProfileRules.Validate(request.Values, profile?.Values.FtpWatts);

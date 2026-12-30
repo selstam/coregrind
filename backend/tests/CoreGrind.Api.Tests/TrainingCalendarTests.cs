@@ -1,11 +1,16 @@
 using System.Net;
+using System.Collections.Concurrent;
+using System.Data.Common;
 using System.Net.Http.Json;
 using System.Text.Json;
+using CoreGrind.Api.Fitness;
 using CoreGrind.Core.Activities;
+using CoreGrind.Core.Fitness;
 using CoreGrind.Core.Workouts;
 using CoreGrind.Infrastructure.Accounts;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.DependencyInjection;
 using static CoreGrind.Api.Tests.HubPlanSyncTests;
 
@@ -537,6 +542,127 @@ public sealed class TrainingCalendarTests(AccountDatabase database) : IClassFixt
         Assert.Equal(0, nextWeek.GetProperty("summary").GetProperty("all").GetProperty("completedSessionCount").GetInt32());
         Assert.Equal(0, nextWeek.GetProperty("originalPlanWeeks")[0].GetProperty("totals")
             .GetProperty("completedSessionCount").GetInt32());
+    }
+
+    [Fact]
+    public async Task Week_uses_stored_tss_for_linked_and_unplanned_rides_and_in_all_summary_scopes()
+    {
+        using var root = database.CreateFactory();
+        using var app = WithPublishedPlan(root);
+        var (owner, _) = await SeedRider(app);
+        using var rider = Client(app, "Admin", owner);
+        await Activate(rider, owner);
+
+        var week = await Week(rider, Monday);
+        var entry = week.GetProperty("entries")[0];
+        var entryId = entry.GetProperty("id").GetGuid();
+        var workout = WorkoutJson.Read(week.GetProperty("profiles")[entry.GetProperty("profileKey").GetInt32()].GetRawText())!;
+        var linked = SteadyPower(Ride(owner, workout, new DateTimeOffset(2027, 1, 5, 10, 0, 0, TimeSpan.Zero),
+            Guid.Parse(EnduranceId), 1, Guid.Parse(EnduranceId), entryId), 200, 250);
+        var unplanned = SteadyPower(Ride(owner, FixtureWorkout(1, 0),
+            new DateTimeOffset(2027, 1, 6, 10, 0, 0, TimeSpan.Zero), Guid.NewGuid(), 1), 200, 250);
+        await Upload(rider, linked);
+        await Upload(rider, unplanned);
+
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountDbContext>();
+            await db.Activities.Where(activity => activity.UserId == owner)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(activity => activity.TrainingStressScore,
+                    activity => activity.Id == linked.Id ? 123.0 : 234.0));
+        }
+
+        week = await Week(rider, Monday);
+        Assert.Equal(234, Assert.Single(week.GetProperty("rides").EnumerateArray()).GetProperty("tss").GetDouble());
+        Assert.Equal(357, week.GetProperty("summary").GetProperty("all").GetProperty("completedTss").GetDouble());
+        Assert.Equal(123, week.GetProperty("summary").GetProperty("plan").GetProperty("completedTss").GetDouble());
+        Assert.Equal(234, week.GetProperty("summary").GetProperty("own").GetProperty("completedTss").GetDouble());
+    }
+
+    [Fact]
+    public async Task Week_recalculates_stale_metrics_and_keeps_unreadable_rides_in_the_week_without_tss()
+    {
+        using var root = database.CreateFactory();
+        using var app = WithPublishedPlan(root);
+        var (owner, _) = await SeedRider(app);
+        using var rider = Client(app, "Admin", owner);
+        await Activate(rider, owner);
+
+        var week = await Week(rider, Monday);
+        var entry = week.GetProperty("entries")[0];
+        var entryId = entry.GetProperty("id").GetGuid();
+        var workout = WorkoutJson.Read(week.GetProperty("profiles")[entry.GetProperty("profileKey").GetInt32()].GetRawText())!;
+        var linked = SteadyPower(Ride(owner, workout, new DateTimeOffset(2027, 1, 5, 10, 0, 0, TimeSpan.Zero),
+            Guid.Parse(EnduranceId), 1, Guid.Parse(EnduranceId), entryId), 200, 250);
+        var badRecording = Ride(owner, FixtureWorkout(1, 0), new DateTimeOffset(2027, 1, 6, 10, 0, 0, TimeSpan.Zero),
+            Guid.NewGuid(), 1);
+        var healthy = SteadyPower(Ride(owner, FixtureWorkout(1, 0),
+            new DateTimeOffset(2027, 1, 7, 10, 0, 0, TimeSpan.Zero), Guid.NewGuid(), 1), 200, 250);
+        await Upload(rider, linked);
+        await Upload(rider, badRecording);
+        await Upload(rider, healthy);
+
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountDbContext>();
+            await db.Activities.Where(activity => activity.Id == linked.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(activity => activity.MetricsVersion, 0)
+                    .SetProperty(activity => activity.TrainingStressScore, (double?)null));
+            await db.Activities.Where(activity => activity.Id == badRecording.Id)
+                .ExecuteUpdateAsync(setters => setters.SetProperty(activity => activity.RecordingJson, "{}")
+                    .SetProperty(activity => activity.MetricsVersion, 0));
+        }
+
+        week = await Week(rider, Monday);
+        Assert.Equal(32, week.GetProperty("summary").GetProperty("plan").GetProperty("completedTss").GetDouble(), 4);
+        var rides = week.GetProperty("rides").EnumerateArray().ToArray();
+        Assert.Equal(2, rides.Length);
+        Assert.Equal(JsonValueKind.Null,
+            rides.Single(ride => ride.GetProperty("id").GetGuid() == badRecording.Id).GetProperty("tss").ValueKind);
+        Assert.True(rides.Single(ride => ride.GetProperty("id").GetGuid() == healthy.Id).GetProperty("tss").GetDouble() > 0);
+        var all = week.GetProperty("summary").GetProperty("all");
+        Assert.Equal(3, all.GetProperty("completedSessionCount").GetInt32());
+        Assert.Equal(5400, all.GetProperty("completedDurationSeconds").GetDouble());
+        Assert.Equal(2, all.GetProperty("completedTssCoveredActivities").GetInt32());
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<AccountDbContext>();
+            Assert.Equal(ActivityFitnessMetrics.CurrentVersion,
+                await db.Activities.Where(activity => activity.Id == linked.Id).Select(activity => activity.MetricsVersion).SingleAsync());
+            Assert.Equal(ActivityFitnessMetrics.CurrentVersion,
+                await db.Activities.Where(activity => activity.Id == badRecording.Id).Select(activity => activity.MetricsVersion).SingleAsync());
+        }
+    }
+
+    [Fact]
+    public async Task Week_activity_query_reads_stored_tss_without_selecting_recording_json()
+    {
+        var commands = new SqlCapture();
+        using var root = database.CreateFactory();
+        using var app = Configure(root, Source(), request => Json(HttpStatusCode.OK, new { })).WithWebHostBuilder(builder => builder.ConfigureServices(services =>
+            services.AddDbContext<AccountDbContext>(options => options.AddInterceptors(commands))));
+        var (owner, _) = await SeedRider(app);
+        using var rider = Client(app, "Admin", owner);
+
+        await Week(rider, Monday);
+
+        Assert.Contains(commands.Text, command => command.Contains("training_stress_score", StringComparison.OrdinalIgnoreCase) &&
+            command.Contains("activities", StringComparison.OrdinalIgnoreCase) &&
+            !command.Contains("recording", StringComparison.OrdinalIgnoreCase));
+    }
+
+    private sealed class SqlCapture : DbCommandInterceptor
+    {
+        private readonly ConcurrentBag<string> commands = [];
+        public IReadOnlyCollection<string> Text => commands;
+
+        public override ValueTask<InterceptionResult<DbDataReader>> ReaderExecutingAsync(DbCommand command,
+            CommandEventData eventData, InterceptionResult<DbDataReader> result,
+            CancellationToken cancellationToken = default)
+        {
+            commands.Add(command.CommandText);
+            return ValueTask.FromResult(result);
+        }
     }
 
     [Fact]

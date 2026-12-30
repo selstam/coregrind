@@ -209,6 +209,11 @@ public sealed class EmailPreferenceTests(AccountDatabase database) : IClassFixtu
             Content = JsonContent.Create(body),
         };
         request.Headers.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
+        if (path == "profile")
+        {
+            var session = await client.GetFromJsonAsync<JsonElement>("/api/v1/account/session");
+            request.Headers.Add("X-CoreGrind-Owner", session.GetProperty("id").GetString());
+        }
         return await client.SendAsync(request);
     }
 }

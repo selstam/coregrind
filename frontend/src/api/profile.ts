@@ -58,6 +58,7 @@ export async function fetchCountries(): Promise<CountryOption[]> {
 }
 
 export async function saveProfile(
+  ownerId: string,
   profile: Profile,
   values: ProfileValues,
   complete: boolean,
@@ -67,6 +68,6 @@ export async function saveProfile(
       expectedRevision: profile.revision,
       values,
       complete,
-    })
+    }, { owner: ownerId })
   ).json() as Promise<Profile>
 }

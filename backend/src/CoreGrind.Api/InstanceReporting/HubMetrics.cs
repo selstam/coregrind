@@ -278,6 +278,14 @@ internal sealed class HubMetricsWorker(IServiceScopeFactory scopes, AccountAvail
                 // Metrics are optional; an unexpected failure must never stop the server.
                 logger.LogError(exception, "Hub metrics failed. They will retry.");
             }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (OperationCanceledException exception)
+            {
+                logger.LogError(exception, "Hub metrics failed. They will retry.");
+            }
         }
     }
 }

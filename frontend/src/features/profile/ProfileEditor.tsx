@@ -161,7 +161,7 @@ export function ProfileEditor({
   }
   const save = useMutation({
     retry: false,
-    mutationFn: () => saveProfile(base, draftValues(draft), onboarding),
+    mutationFn: () => saveProfile(ownerId, base, draftValues(draft), onboarding),
     onSuccess: async (saved) => {
       if (onboarding && photo) {
         setCompletedProfile(saved)

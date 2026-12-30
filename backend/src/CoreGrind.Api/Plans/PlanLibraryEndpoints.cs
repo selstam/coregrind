@@ -124,13 +124,13 @@ internal static class PlanLibraryEndpoints
         exception is OperationCanceledException && !cancellation.IsCancellationRequested;
 }
 
-internal sealed class HubPlanSyncWorker(IServiceScopeFactory scopes, AccountAvailability availability,
+internal sealed class HubPlanSyncWorker(IServiceScopeFactory scopes, AccountAvailability availability, TimeProvider time,
     ILogger<HubPlanSyncWorker> logger) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         if (!availability.Configured) return;
-        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5));
+        using var timer = new PeriodicTimer(TimeSpan.FromMinutes(5), time);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
             try
@@ -139,9 +139,18 @@ internal sealed class HubPlanSyncWorker(IServiceScopeFactory scopes, AccountAvai
                 await scope.ServiceProvider.GetRequiredService<HubPlanSync>().RunAsync(stoppingToken);
             }
             catch (Exception exception) when (PlanLibraryEndpoints.IsHubFailure(exception, stoppingToken) ||
-                exception is NpgsqlException or DbUpdateException)
+                exception is NpgsqlException or DbUpdateException ||
+                exception is InvalidOperationException { InnerException: NpgsqlException })
             {
                 logger.LogWarning("Hub plan synchronization did not complete. It will retry on the next interval.");
+            }
+            catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+            {
+                break;
+            }
+            catch (Exception exception)
+            {
+                logger.LogError(exception, "Hub plan synchronization failed. It will retry on the next interval.");
             }
         }
     }

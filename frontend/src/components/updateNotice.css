@@ -1,0 +1,17 @@
+.update-notice {
+  position: sticky;
+  z-index: 10;
+  top: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cg-space-8) var(--cg-space-16);
+  padding: var(--cg-space-8) var(--management-gutter);
+  border-bottom: 1px solid var(--cg-color-primary);
+  background: var(--cg-surface-raised);
+  color: var(--cg-text-primary);
+}
+.update-notice p {
+  margin: 0;
+}

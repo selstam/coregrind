@@ -34,6 +34,7 @@ import {
 } from '../features/settings/sections'
 import { Button } from '../components/Button'
 import { Icon } from '../components/Icon'
+import { UpdateNotice } from '../components/UpdateNotice'
 
 function NavigationContent({
   backendStatus,
@@ -333,6 +334,7 @@ export function AppLayout() {
             <AccountMenu />
           </div>
         </header>
+        <UpdateNotice />
         <main className="content" id="main-content" tabIndex={-1}>
           <Outlet />
         </main>

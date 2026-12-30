@@ -18,6 +18,8 @@ namespace CoreGrind.Api.Activities;
 
 public static partial class ActivityEndpoints
 {
+    private sealed record ActivitySyncEntry(Guid Id, long Revision, DateTimeOffset SavedAtUtc, string UploadHash,
+        string? CalendarMatchState, bool FitReady);
     public static void MapActivityEndpoints(this WebApplication app)
     {
         var group = app.MapGroup("/api/v1/activities").RequireAuthorization().WithTags("Activities");
@@ -124,7 +126,9 @@ public static partial class ActivityEndpoints
         return points.ToArray();
     }
     private static string Owner(HttpContext context) => context.User.FindFirstValue(ClaimTypes.NameIdentifier)!;
-    private static IResult Ack(ActivityEntry entry) => Results.Ok(new { entry.Id, entry.Revision, entry.SavedAtUtc, fitReady = entry.FitFile.Length > 0, uploadHash = entry.UploadHash });
+    private static IResult Ack(ActivitySyncEntry entry) => Results.Ok(new { entry.Id, entry.Revision, entry.SavedAtUtc, fitReady = entry.FitReady, uploadHash = entry.UploadHash });
+    private static IResult Ack(ActivityEntry entry) => Ack(new ActivitySyncEntry(entry.Id, entry.Revision,
+        entry.SavedAtUtc, entry.UploadHash, entry.CalendarMatchState, entry.FitFile.Length > 0));
     private static IResult Conflict() => Results.Problem(statusCode: 409, title: "This activity ID already has a different recording on the server. Your local copy has been retained; export it before resolving the conflict.");
 
     private static async Task<IResult> Sync(Guid id, JsonElement document, HttpContext context, AccountDbContext db,
@@ -144,7 +148,9 @@ public static partial class ActivityEndpoints
         { return Results.Problem(statusCode: 400, title: e is ArgumentException ? e.Message : "The activity recording format is invalid or unsupported. Your local copy is retained."); }
         var user = Owner(context);
         var hash = ActivityRules.UploadHash(record);
-        var existing = await db.Activities.AsNoTracking().SingleOrDefaultAsync(a => a.Id == id && a.UserId == user, ct);
+        var existing = await db.Activities.AsNoTracking().Where(a => a.Id == id && a.UserId == user)
+            .Select(a => new ActivitySyncEntry(a.Id, a.Revision, a.SavedAtUtc, a.UploadHash,
+                a.CalendarMatchState, a.FitFile.Length > 0)).SingleOrDefaultAsync(ct);
         if (existing is not null)
             return await Finish(existing);
         var cheerCount = await cheers.FinishActivity(db, id, user, record.Snapshot.StartedAtUtc!.Value, ct);
@@ -171,18 +177,20 @@ public static partial class ActivityEndpoints
         catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: "23505" })
         {
             db.Entry(entry).State = EntityState.Detached;
-            existing = await db.Activities.AsNoTracking().SingleAsync(a => a.Id == id && a.UserId == user, ct);
+            existing = await db.Activities.AsNoTracking().Where(a => a.Id == id && a.UserId == user)
+                .Select(a => new ActivitySyncEntry(a.Id, a.Revision, a.SavedAtUtc, a.UploadHash,
+                    a.CalendarMatchState, a.FitFile.Length > 0)).SingleAsync(ct);
             return await Finish(existing);
         }
         firstWorkoutMailer.TryQueue(user, record);
-        return await Finish(entry);
+        return await Finish(new ActivitySyncEntry(entry.Id, entry.Revision, entry.SavedAtUtc, entry.UploadHash,
+            entry.CalendarMatchState, entry.FitFile.Length > 0));
 
-        async Task<IResult> Finish(ActivityEntry saved)
+        async Task<IResult> Finish(ActivitySyncEntry saved)
         {
-            if (saved.UploadHash != hash || saved.FitFile.Length == 0) return Conflict();
+            if (saved.UploadHash != hash || !saved.FitReady) return Conflict();
             if (saved.CalendarMatchState == ActivityCalendarLink.Pending)
             {
-                db.Entry(saved).State = EntityState.Detached;
                 await ActivityCalendarLink.Resolve(id, user, record.Snapshot, db, ct);
             }
             return Ack(saved);

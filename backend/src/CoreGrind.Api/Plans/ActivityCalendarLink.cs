@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 namespace CoreGrind.Api.Plans;
 
 internal sealed record CalendarLinkChoice(Guid? EntryId, int? Revision);
+internal sealed record CalendarResolveEntry(DateOnly? LocalStartDate, string? CalendarMatchState);
 internal sealed record CalendarLinkEntry(Guid Id, int Revision, string Name, DateOnly Date, string? PlanName);
 internal sealed record CalendarLinkStatus(string State, DateOnly? LocalStartDate,
     CalendarLinkEntry? Entry, CalendarLinkEntry[] Candidates);
@@ -67,7 +68,9 @@ internal static class ActivityCalendarLink
     {
         await using var tx = await db.Database.BeginTransactionAsync(cancellation);
         await CalendarSecurity.LockAsync(db, owner, cancellation);
-        var activity = await db.Activities.SingleAsync(entry => entry.UserId == owner && entry.Id == id, cancellation);
+        var activity = await db.Activities.Where(entry => entry.UserId == owner && entry.Id == id)
+            .Select(entry => new CalendarResolveEntry(entry.LocalStartDate, entry.CalendarMatchState))
+            .SingleAsync(cancellation);
         // The upload can be retried after a lost response or a failure between recording and matching.
         if (activity.CalendarMatchState != Pending) return;
 
@@ -85,12 +88,12 @@ internal static class ActivityCalendarLink
         }
         if (endedEarly)
         {
-            var matches = await EarlyMatches(db, owner, activity, snapshot, cancellation);
-            activity.CalendarMatchState = matches.Count == 0 ? Unplanned : Confirm;
+            var matches = await EarlyMatches(db, owner, activity.LocalStartDate, snapshot, cancellation);
+            await SetMatchState(db, owner, id, matches.Count == 0 ? Unplanned : Confirm, cancellation);
         }
         else if (match is not null)
         {
-            Link(activity, match);
+            await Link(db, owner, id, match, cancellation);
         }
         else
         {
@@ -102,8 +105,8 @@ internal static class ActivityCalendarLink
                 else if (ids.Length == 0 && snapshot.Workout is not null && candidates.Count > 0)
                     match = await StructuralMatch(db, snapshot.Workout, candidates, cancellation);
             }
-            if (match is not null) Link(activity, match);
-            else activity.CalendarMatchState = candidates.Count == 0 ? Unplanned : Choice;
+            if (match is not null) await Link(db, owner, id, match, cancellation);
+            else await SetMatchState(db, owner, id, candidates.Count == 0 ? Unplanned : Choice, cancellation);
         }
 
         await db.SaveChangesAsync(cancellation);
@@ -115,7 +118,9 @@ internal static class ActivityCalendarLink
     {
         var owner = CalendarSecurity.Owner(context);
         var activity = await db.Activities.AsNoTracking()
-            .SingleOrDefaultAsync(entry => entry.Id == id && entry.UserId == owner, cancellation);
+            .Where(entry => entry.Id == id && entry.UserId == owner)
+            .Select(entry => new { entry.CalendarMatchState, entry.LocalStartDate, entry.Status })
+            .SingleOrDefaultAsync(cancellation);
         if (activity is null) return Results.NotFound();
 
         var state = activity.CalendarMatchState ?? Unplanned;
@@ -126,17 +131,21 @@ internal static class ActivityCalendarLink
             return Results.Ok(new CalendarLinkStatus(state, activity.LocalStartDate, entries.Single(), []));
         }
         if (state == Declined) return Results.Ok(new CalendarLinkStatus(Unplanned, activity.LocalStartDate, null, []));
-        var snapshot = ActivityRules.Read(activity.RecordingJson).Snapshot;
-        if (state == Unplanned && snapshot.Status == "endedEarly")
+        string? recordingJson = null;
+        if (state is Confirm or Choice || state == Unplanned && activity.Status == "endedEarly")
+            recordingJson = await db.Activities.AsNoTracking().Where(entry => entry.Id == id && entry.UserId == owner)
+                .Select(entry => entry.RecordingJson).SingleOrDefaultAsync(cancellation);
+        var snapshot = recordingJson is null ? null : ActivityRules.Read(recordingJson).Snapshot;
+        if (state == Unplanned && snapshot?.Status == "endedEarly")
         {
-            var matches = await EarlyMatches(db, owner, activity, snapshot, cancellation);
+            var matches = await EarlyMatches(db, owner, activity.LocalStartDate, snapshot, cancellation);
             if (matches.Count > 0)
                 return Results.Ok(new CalendarLinkStatus(Confirm, activity.LocalStartDate, null,
                     await Views(db, owner, matches, cancellation)));
         }
-        if (state == Confirm)
+        if (state == Confirm && snapshot is not null)
         {
-            var matches = await EarlyMatches(db, owner, activity, snapshot, cancellation);
+            var matches = await EarlyMatches(db, owner, activity.LocalStartDate, snapshot, cancellation);
             return matches.Count == 0
                 ? Results.Ok(new CalendarLinkStatus(Unplanned, activity.LocalStartDate, null, []))
                 : Results.Ok(new CalendarLinkStatus(Confirm, activity.LocalStartDate, null,
@@ -144,7 +153,7 @@ internal static class ActivityCalendarLink
         }
         if (state != Choice) return Results.Ok(new CalendarLinkStatus(state, activity.LocalStartDate, null, []));
 
-        var candidates = await Options(db, activity, snapshot, cancellation);
+        var candidates = await Options(db, owner, activity.LocalStartDate, snapshot!, cancellation);
         return Results.Ok(new CalendarLinkStatus(state, activity.LocalStartDate, null,
             await Views(db, owner, candidates, cancellation)));
     }
@@ -169,7 +178,7 @@ internal static class ActivityCalendarLink
                 await tx.CommitAsync(cancellation);
                 return Results.NoContent();
             }
-            var matches = await EarlyMatches(db, owner, activity, snapshot, cancellation);
+            var matches = await EarlyMatches(db, owner, activity.LocalStartDate, snapshot, cancellation);
             var candidateEntry = matches.SingleOrDefault(candidate => candidate.Id == request.EntryId && candidate.Revision == request.Revision);
             if (candidateEntry is null) return CalendarSecurity.Conflict("That workout no longer matches an available planned workout. Refresh to see the result.");
             Link(activity, candidateEntry);
@@ -190,7 +199,8 @@ internal static class ActivityCalendarLink
 
         if (request.EntryId is { } selected)
         {
-            var options = await Options(db, activity, ActivityRules.Read(activity.RecordingJson).Snapshot, cancellation);
+            var options = await Options(db, owner, activity.LocalStartDate,
+                ActivityRules.Read(activity.RecordingJson).Snapshot, cancellation);
             var entry = options.SingleOrDefault(candidate => candidate.Id == selected && candidate.Revision == request.Revision);
             if (entry is null) return CalendarSecurity.Conflict("That calendar workout changed or is no longer available.");
             Link(activity, entry);
@@ -202,6 +212,15 @@ internal static class ActivityCalendarLink
         return Results.NoContent();
     }
 
+    private static async Task Link(AccountDbContext db, string owner, Guid id, TrainingCalendarEntry entry,
+        CancellationToken cancellation)
+    {
+        entry.ActivityId = id;
+        entry.Status = "completed";
+        entry.Revision++;
+        await SetMatchState(db, owner, id, Linked, cancellation);
+    }
+
     private static void Link(ActivityEntry activity, TrainingCalendarEntry entry)
     {
         entry.ActivityId = activity.Id;
@@ -209,6 +228,10 @@ internal static class ActivityCalendarLink
         entry.Revision++;
         activity.CalendarMatchState = Linked;
     }
+
+    private static Task SetMatchState(AccountDbContext db, string owner, Guid id, string state,
+        CancellationToken cancellation) => db.Activities.Where(activity => activity.UserId == owner && activity.Id == id)
+        .ExecuteUpdateAsync(setters => setters.SetProperty(activity => activity.CalendarMatchState, state), cancellation);
 
     private static IQueryable<TrainingCalendarEntry> Available(AccountDbContext db, string owner) =>
         TrainingCalendarEndpoints.ForOwner(db, owner).Where(entry => entry.Status == "scheduled" && entry.ActivityId == null);
@@ -222,16 +245,16 @@ internal static class ActivityCalendarLink
         return entries.Where(entry => CalendarWorkouts.Selected(entry).Kind != "outdoor").ToList();
     }
 
-    private static async Task<IReadOnlyList<TrainingCalendarEntry>> Options(AccountDbContext db, ActivityEntry activity,
-        ActivitySnapshot snapshot, CancellationToken cancellation)
+    private static async Task<IReadOnlyList<TrainingCalendarEntry>> Options(AccountDbContext db, string owner,
+        DateOnly? localStartDate, ActivitySnapshot snapshot, CancellationToken cancellation)
     {
-        var candidates = await Candidates(db, activity.UserId, activity.LocalStartDate, cancellation);
+        var candidates = await Candidates(db, owner, localStartDate, cancellation);
         var ids = IdentityMatches(snapshot, candidates);
         return snapshot.CalendarEntryId is null && ids.Length > 0 ? ids : candidates;
     }
 
     private static async Task<List<TrainingCalendarEntry>> EarlyMatches(AccountDbContext db, string owner,
-        ActivityEntry activity, ActivitySnapshot snapshot, CancellationToken cancellation)
+        DateOnly? localStartDate, ActivitySnapshot snapshot, CancellationToken cancellation)
     {
         if (snapshot.Workout is null) return [];
         if (snapshot.CalendarEntryId is { } explicitId)
@@ -242,7 +265,7 @@ internal static class ActivityCalendarLink
                 return [explicitEntry];
         }
 
-        var candidates = await Candidates(db, owner, activity.LocalStartDate, cancellation);
+        var candidates = await Candidates(db, owner, localStartDate, cancellation);
         var identity = IdentityMatches(snapshot, candidates);
         if (identity.Length > 0) return identity.ToList();
         return await StructuralMatches(db, snapshot.Workout, candidates, cancellation);

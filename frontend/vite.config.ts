@@ -1,4 +1,5 @@
 import { defineConfig } from 'vitest/config'
+import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
@@ -26,13 +27,28 @@ const commitSha = /^(?:[0-9a-f]{40}|[0-9a-f]{64})$/.test(revision ?? '')
   ? revision
   : undefined
 
+const buildId = `${version}-${commitSha ?? 'dev'}`
+
+/** Lets an open tab find out that a newer build has been deployed. */
+const buildFile: Plugin = {
+  name: 'coregrind-build-file',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'build.json',
+      source: JSON.stringify({ version, buildId }),
+    })
+  },
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), buildFile],
   define: {
     __COREGRIND_RELEASE_NOTES__: JSON.stringify(releaseNotes),
     __COREGRIND_BUILD__: JSON.stringify({
       version,
-      buildId: `${version}-${commitSha ?? 'dev'}`,
+      buildId,
       commitSha: commitSha ?? null,
     }),
   },

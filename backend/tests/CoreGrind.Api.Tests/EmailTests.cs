@@ -515,6 +515,11 @@ public sealed class EmailTests(AccountDatabase database) : IClassFixture<Account
             Content = JsonContent.Create(body),
         };
         request.Headers.Add("X-CSRF-TOKEN", csrf.GetProperty("token").GetString());
+        if (path == "profile" && !client.DefaultRequestHeaders.Contains("X-CoreGrind-Owner"))
+        {
+            var session = await client.GetFromJsonAsync<JsonElement>(AccountPath + "session");
+            request.Headers.Add("X-CoreGrind-Owner", session.GetProperty("id").GetString());
+        }
         var response = await client.SendAsync(request);
         return confirmRegistration
             ? await TestConfirmationMail.CompleteRegistrationAsync(client, path, body, response)
